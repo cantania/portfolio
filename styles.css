@@ -1,0 +1,722 @@
+/* Base en blanco y negro; los colores solo aparecen en los efectos
+   (glitch, hover, cursor, resplandor) */
+:root {
+  --bg: #0a0a0a;
+  --bg-2: #141414;
+  --fg: #ffffff;
+  --muted: #8f8f8f;
+  --line: rgba(255, 255, 255, .12);
+  --vfx: #ff3d7f;   /* magenta */
+  --anim: #36e4ff;  /* cian */
+  --game: #b6ff3b;  /* lima */
+  --accent: var(--vfx);
+  --wkw: #d4142a;   /* rojo de neón tipo Wong Kar-wai (PEPO) */
+  /* Ruido para el grano de las letras. common.js lo sustituye al cargar por un PNG generado
+     una sola vez (el SVG con feTurbulence es muy lento de pintar, sobre todo en Firefox) */
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.1' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --display: "Unbounded", system-ui, sans-serif;
+  --body: "Space Grotesk", system-ui, sans-serif;
+  --radius: 18px;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; overflow-x: clip; }
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--body);
+  line-height: 1.6;
+  overflow-x: hidden;
+  /* Aberración cromática sutil en todo el texto: borde magenta a un lado y cian al otro
+     (proporcional al tamaño de la letra, máx. 2 px) */
+  text-shadow:
+    max(-.03em, -2px) 0 rgba(255, 61, 127, .45),
+    min(.03em, 2px) 0 rgba(54, 228, 255, .45);
+}
+/* Y un ligero tinte en los bordes de la pantalla, como una lente */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 97; pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, .35));
+}
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+::selection { background: var(--vfx); color: #fff; }
+
+/* ---------- Fondo: manchas de color en movimiento ---------- */
+.aurora {
+  position: fixed; inset: 0;
+  z-index: -3; overflow: hidden;
+  pointer-events: none;
+}
+.aurora i {
+  position: absolute;
+  width: 55vmax; height: 55vmax;
+  border-radius: 50%;
+  filter: blur(90px);
+  opacity: .22;
+  animation: drift 26s ease-in-out infinite alternate;
+}
+.aurora i { background: #fff; opacity: .06; }
+.aurora i:nth-child(1) { top: -20vmax; left: -15vmax; }
+.aurora i:nth-child(2) { bottom: -25vmax; right: -15vmax; animation-duration: 32s; animation-delay: -8s; }
+.aurora i:nth-child(3) { top: 30%; left: 40%; width: 35vmax; height: 35vmax; opacity: .03; animation-duration: 38s; animation-delay: -15s; }
+@keyframes drift {
+  0%   { transform: translate(0, 0) scale(1); }
+  50%  { transform: translate(12vw, 8vh) scale(1.15); }
+  100% { transform: translate(-6vw, 14vh) scale(.9); }
+}
+
+/* Resplandor degradado que sigue al ratón */
+.glow {
+  position: fixed; top: 0; left: 0;
+  width: 520px; height: 520px;
+  z-index: -2; pointer-events: none;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, var(--vfx), var(--anim), var(--game), var(--vfx));
+  filter: blur(110px);
+  opacity: .28;
+  animation: spin 10s linear infinite;
+}
+@keyframes spin { to { rotate: 360deg; } }
+@media (hover: none) { .glow { display: none; } }
+
+/* Grano de película por encima de todo (vídeos, textos, tarjetas) */
+.grain {
+  position: fixed; inset: -50%;
+  z-index: 98; pointer-events: none;
+  opacity: .14;
+  mix-blend-mode: overlay;
+  background-image: var(--grain-img); /* PNG de ruido generado en common.js */
+  animation: grain 1s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  33% { transform: translate(-3%, 2%); }
+  66% { transform: translate(2%, -3%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ---------- Cursor ---------- */
+.cursor {
+  position: fixed; top: 0; left: 0;
+  width: 28px; height: 28px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  pointer-events: none; z-index: 100;
+  transform: translate(-50%, -50%);
+  transition: width .2s, height .2s, background .2s, border-color .3s;
+  mix-blend-mode: difference;
+}
+.cursor.hover { width: 64px; height: 64px; background: var(--accent); }
+@media (hover: none) { .cursor { display: none; } }
+/* Rastro de glitch del ratón (common.js) */
+.trail { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 99; pointer-events: none; }
+
+/* ---------- Texto blanco con grano animado + glitch analógico (analog.js) ---------- */
+.paint, .glitch {
+  position: relative;
+  font-family: var(--display); font-weight: 900;
+  /* Ruido multiplicado sobre blanco y recortado a la forma de las letras */
+  background: var(--noise) 0 0 / 160px 160px, #fff;
+  background-blend-mode: multiply;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent;
+  animation: text-grain .45s steps(1) infinite;
+}
+.paint { display: inline-block; }
+/* En el texto con degradado text-shadow se pinta por encima y lo tiñe: aquí la aberración
+   va con drop-shadow, que queda detrás */
+.paint, .glitch {
+  text-shadow: none;
+  /* Glow blanco al 20 % (dos halos: 3 px y 10 px) y encima la aberración de color */
+  filter:
+    drop-shadow(0 0 3px rgba(255, 255, 255, .12))
+    drop-shadow(0 0 10px rgba(255, 255, 255, .08))
+    drop-shadow(-1.5px 0 rgba(255, 61, 127, .55))
+    drop-shadow(1.5px 0 rgba(54, 228, 255, .55));
+}
+/* El grano salta de posición a golpes, como el de una película */
+@keyframes text-grain {
+  0%   { background-position: 0 0, 0 0; }
+  20%  { background-position: -47px 31px, 0 0; }
+  40%  { background-position: 63px -18px, 0 0; }
+  60%  { background-position: -22px -71px, 0 0; }
+  80%  { background-position: 38px 54px, 0 0; }
+}
+
+/* Durante una ráfaga el texto real se oculta y se ve el canvas con el glitch */
+.ag-hide { background: none !important; text-shadow: none !important; }
+.ag-layer { position: absolute; pointer-events: none; z-index: 2; }
+
+/* ---------- Nav ---------- */
+.nav {
+  position: fixed; top: 0; left: 0; right: 0;
+  z-index: 200; /* por encima de las piezas del collage (hasta 120) */
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 16px;
+  padding: 18px clamp(16px, 4vw, 48px);
+  backdrop-filter: blur(10px);
+  background: linear-gradient(to bottom, rgba(10, 10, 10, .85), transparent);
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  min-height: 100vh; min-height: 100svh;
+  display: flex; flex-direction: column; justify-content: center;
+  padding: 120px clamp(16px, 6vw, 96px) 80px;
+  position: relative;
+}
+.hero h1 {
+  font-size: clamp(3rem, min(12vw, 17vh), 10.5rem);
+  line-height: .92; letter-spacing: -.03em;
+  display: flex; flex-direction: column; align-items: center;
+}
+/* Nombre y apellido centrados, uno encima del otro */
+.hero h1 .glitch { display: block; width: fit-content; padding-right: .05em; }
+.hero h1 .real + .real { animation-delay: -.2s; }
+
+/* Roles bajo el nombre (cambian con glitch desde script.js) */
+.role-line {
+  margin-top: clamp(14px, 2.4vh, 26px);
+  min-height: 1.3em;
+  font-size: clamp(1rem, 2.2vw, 1.7rem);
+  letter-spacing: .02em;
+}
+.role { font-weight: 700; white-space: nowrap; }
+
+/* PEPO encima del nombre, oculto con clip-path; script.js lo muestra con el glitch */
+.hero h1 { position: relative; }
+.hero h1 .names { display: flex; flex-direction: column; align-items: center; }
+.hero h1 .pepo {
+  position: absolute; inset: 0 -50%; width: auto; /* más ancha que el nombre: PEPO es más ancho */
+  display: grid; place-items: center;
+  font-size: 1.84em; line-height: 1;
+  clip-path: path('M0 0Z');
+  /* Rojo de neón con resplandor, como los letreros de las películas de Wong Kar-wai */
+  background: var(--noise) 0 0 / 160px 160px, var(--wkw);
+  background-blend-mode: multiply;
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 6px rgba(212, 20, 42, .8)) drop-shadow(0 0 28px rgba(212, 20, 42, .45));
+}
+
+
+.tag {
+  display: inline-block;
+  font-size: .75rem; font-weight: 700;
+  letter-spacing: .08em; text-transform: uppercase;
+  padding: 6px 14px; border-radius: 999px;
+  border: 1.5px solid currentColor;
+  transition: color .2s;
+}
+.tag.vfx:hover { color: var(--vfx); }
+.tag.anim:hover { color: var(--anim); }
+.tag.game:hover { color: var(--game); }
+
+/* ---------- Paneles diagonales de la portada ---------- */
+.hero { overflow: hidden; padding-top: 96px; padding-bottom: clamp(120px, 17vh, 190px); }
+.hero-content {
+  position: relative; z-index: 2; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+}
+.hero-content a, .hero-content button { pointer-events: auto; }
+
+.panels { position: absolute; inset: 0; z-index: 1; }
+/* El panel no se recorta (así su texto puede pasar por encima de la línea); lo que se recorta
+   en diagonal es su vídeo, que es también la zona donde se hace clic */
+.panel { position: absolute; inset: 0; display: block; pointer-events: none; }
+.panel-media, .panel-label { pointer-events: auto; }
+.panel.vfx  { --c: var(--vfx); }
+.panel.anim { --c: var(--anim); }
+.panel.game { --c: var(--game); }
+
+/* Cada vídeo ocupa solo la franja de su panel, así queda centrado */
+.panel-media {
+  position: absolute; top: 0; bottom: 0;
+  opacity: .35; filter: grayscale(1);
+  transition: opacity .5s, filter .5s, transform .8s cubic-bezier(.2, .8, .2, 1);
+  background:
+    radial-gradient(circle at 50% 65%, color-mix(in srgb, var(--c) 70%, transparent), transparent 60%),
+    linear-gradient(160deg, #0b0a14, color-mix(in srgb, var(--c) 25%, #0b0a14));
+  background-size: 140% 140%;
+  animation: breathe 9s ease-in-out infinite alternate;
+}
+/* Divisiones (arriba → abajo): 43% → 23% y 77% → 57% de la pantalla; las tres franjas miden de
+   media un tercio. Cada clip-path está en coordenadas de su vídeo. Si se cambian, actualizar
+   también PANEL_SPLITS en script.js */
+.panel.vfx  .panel-media { left: 0;   width: 43%; clip-path: polygon(0 0, 100% 0, 53.5% 100%, 0 100%); }
+.panel.anim .panel-media { left: 23%; width: 54%; clip-path: polygon(37% 0, 100% 0, 63% 100%, 0 100%); animation-delay: -3s; }
+.panel.game .panel-media { left: 57%; width: 43%; clip-path: polygon(46.5% 0, 100% 0, 100% 100%, 0 100%); animation-delay: -6s; }
+.panel-media video { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .8s cubic-bezier(.2, .8, .2, 1); }
+@keyframes breathe { to { background-position: 100% 100%; } }
+
+/* En blanco y negro hasta que pasas el ratón: entonces aparece el color */
+.panel:hover .panel-media, .panel:focus-visible .panel-media { opacity: .9; filter: grayscale(0) saturate(1.15); }
+.panel:hover .panel-media video { transform: scale(1.04); }
+/* Oscurece la parte del texto para que se lea sobre los vídeos */
+.panels::before {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 45%, rgba(10, 10, 10, .7), rgba(10, 10, 10, .25) 55%, transparent 80%);
+}
+
+.panel-label {
+  position: absolute; bottom: 6vh; z-index: 2;
+  /* --label-size lo calcula script.js para que quepa el texto más largo */
+  font-size: var(--label-size, clamp(1.3rem, 3.4vw, 3.8rem)); line-height: 1;
+  letter-spacing: -.02em;
+  white-space: pre-line;
+}
+.panel.vfx  .panel-label { left: 2.5%; }
+.panel.anim .panel-label { left: 33%; }
+.panel.game .panel-label { left: 64%; }
+.panel:hover .panel-label {
+  background: var(--noise) 0 0 / 160px 160px, linear-gradient(100deg, var(--c), #fff 120%);
+  -webkit-background-clip: text; background-clip: text;
+}
+
+/* Líneas que separan los vídeos: canvas dibujado en script.js (aberración + glitch) */
+.panel-lines {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  z-index: 2; pointer-events: none;
+}
+
+/* ---------- Email (lo único que hay al hacer scroll en la portada) ---------- */
+.mail-section {
+  position: relative; isolation: isolate; overflow: hidden;
+  min-height: 70vh; min-height: 70svh;
+  display: grid; place-items: center; text-align: center;
+  padding: 120px clamp(16px, 4vw, 48px);
+}
+/* Deslizamiento de color de los vídeos (script.js), por debajo del email */
+.smear {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none;
+  filter: saturate(1.5) contrast(1.1);
+}
+/* Oscurece un poco detrás del email para que se lea sobre los colores */
+.mail-section::after {
+  content: ""; position: absolute; inset: 0; z-index: 1; pointer-events: none;
+  background: radial-gradient(ellipse 62% 22% at 50% 50%, rgba(0, 0, 0, .7), transparent 75%);
+}
+.mail {
+  position: relative; z-index: 2;
+  display: inline-block;
+  font-size: clamp(.7rem, 4.6vw, 3.6rem); line-height: 1.2; white-space: nowrap;
+}
+
+.footer {
+  display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between;
+  padding: 24px clamp(16px, 6vw, 96px);
+  border-top: 1px solid var(--line);
+  color: var(--muted); font-size: .85rem;
+}
+
+/* ---------- Modal ---------- */
+.modal {
+  position: fixed; inset: 0; z-index: 200;
+  display: grid; place-items: center;
+  padding: 16px;
+  visibility: hidden; opacity: 0;
+  transition: opacity .3s, visibility .3s;
+}
+.modal.open { visibility: visible; opacity: 1; }
+.modal-backdrop { position: absolute; inset: 0; background: rgba(0, 0, 0, .9); }
+.modal-box {
+  position: relative;
+  width: min(1040px, 100%); max-height: 92vh; overflow: auto;
+  background: #000; border: 0; border-radius: 0;
+  scrollbar-width: none;
+  transform: translateY(20px); transition: transform .35s cubic-bezier(.2, .8, .2, 1);
+}
+.modal-box::-webkit-scrollbar { display: none; }
+.modal.open .modal-box { transform: none; }
+.modal-close {
+  position: absolute; top: 10px; right: 14px; z-index: 2;
+  width: 40px; height: 40px; border-radius: 0; background: none;
+  font-size: 1.3rem; color: #fff; text-shadow: 0 0 8px #000, 0 0 3px #000;
+}
+.modal-close:hover { color: var(--wkw); }
+.modal-media { aspect-ratio: 16 / 9; background: #000; position: relative; }
+.modal-media iframe, .modal-media video, .modal-media img, .modal-media .ph {
+  position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover;
+}
+.modal-media .scatter { position: absolute; inset: 0; overflow: visible; }
+/* Proyecto con varios clips: pantalla completa con scroll, título arriba y clips caóticos debajo */
+.modal.modal-full { padding: 0; place-items: stretch; }
+.modal-box.scatter-mode {
+  width: 100%; height: 100%; max-height: none; overflow-x: hidden; overflow-y: auto;
+  background: transparent; display: flex; flex-direction: column;
+}
+.modal-box.scatter-mode .modal-body { order: -1; position: relative; z-index: 20; padding: 64px clamp(16px, 5vw, 80px) 10px; text-shadow: 0 0 12px #000, 0 0 4px #000; }
+.modal-box.scatter-mode .modal-title { font-size: clamp(1.8rem, 4.4vw, 4rem); }
+.modal-box.scatter-mode .modal-media { aspect-ratio: auto; height: 92vw; flex: none; margin-top: -2vw; overflow: visible; background: transparent; margin-bottom: 8vw; }
+.modal-box.scatter-mode .modal-close { position: fixed; top: 18px; right: 22px; z-index: 30; }
+.modal-media .scatter video { position: absolute; height: auto; aspect-ratio: 1278 / 544; object-fit: cover; box-shadow: 0 6px 24px rgba(0, 0, 0, .7); }
+.modal-body { padding: 22px clamp(16px, 3vw, 28px) 28px; }
+.modal-tag { display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.modal-title { display: block; white-space: normal; overflow-wrap: anywhere; max-width: 100%; font-size: clamp(1.5rem, 3.2vw, 2.6rem); line-height: 1.05; margin: 10px 0 14px; text-transform: uppercase; }
+.modal-body p { color: var(--muted); max-width: 60ch; }
+.modal-meta { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 18px; }
+.modal-meta li { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #bbb; padding: 0; background: none; border: 0; }
+
+/* ---------- Transición de glitch entre páginas (common.js) ---------- */
+.gt { position: fixed; inset: 0; z-index: 500; }
+.gt iframe {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  border: 0; background: var(--bg); pointer-events: none;
+}
+.gt canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* La página actual da tirones laterales mientras se deshace en vetas */
+html.glitching main, html.glitching .nav { animation: page-glitch .32s steps(1) infinite; }
+@keyframes page-glitch {
+  0%   { transform: none; }
+  20%  { transform: translateX(-10px); }
+  40%  { transform: translateX(6px) skewX(-3deg); }
+  60%  { transform: translateX(-3px); }
+  80%  { transform: translateX(12px) skewX(2deg); }
+}
+
+/* ---------- Página de sección: collage editorial ---------- */
+/* Cabecera fija: volver, título con glitch y enlaces a las otras secciones */
+.sec-nav {
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center;
+  backdrop-filter: none; background: none; pointer-events: none;
+  padding: clamp(12px, 2.4vh, 26px) clamp(16px, 2.6vw, 40px);
+}
+.sec-nav a { pointer-events: auto; }
+/* Título de la siguiente sección, dentro del scroll (section.js → checkHeads) */
+.sec-title.sec-head { display: block; width: fit-content; margin: 0 auto 2vw; }
+@media (max-width: 700px) { .sec-title.sec-head { margin-bottom: 0; } }
+.sec-title {
+  /* script de section.js ajusta font-size a cada nombre */
+  font-size: clamp(2.4rem, 6.4vw, 6rem); line-height: .95; letter-spacing: -.02em;
+  margin: 0; text-align: center; white-space: pre-line;
+}
+.badge-back { justify-self: start; }
+.badge-mail { justify-self: end; }
+/* Insignias de canvas (analog.js → agBadge): resplandor blanco, o rojo en las frases */
+.badge { position: relative; display: block; flex: none; }
+.badge canvas {
+  position: absolute; pointer-events: none;
+  filter: drop-shadow(0 0 3px rgba(255, 255, 255, .11)) drop-shadow(0 0 9px rgba(255, 255, 255, .06));
+}
+.badge canvas.red { filter: drop-shadow(0 0 5px rgba(212, 20, 42, .85)) drop-shadow(0 0 16px rgba(212, 20, 42, .5)); }
+html.ff .badge canvas { filter: none; }
+
+/* Collage: las piezas se colocan en vw con las variables --x, --y, --w, --a (proporción),
+   --z que pone section.js; unas quedan parcialmente encima de otras */
+.collage {
+  position: relative; height: calc(var(--H, 100) * 1vw);
+  margin: 0 0 clamp(60px, 10vh, 110px); /* empieza arriba del todo, bajo el título */
+}
+.intro {
+  position: absolute; left: 64vw; top: calc((8 + var(--top, 0)) * 1vw); width: 32vw; z-index: 120; margin: 0;
+  font-size: .8rem; letter-spacing: .06em; text-transform: uppercase; line-height: 1.5;
+  color: var(--fg); opacity: .8; text-shadow: 0 0 10px #000, 0 0 3px #000;
+}
+.empty { position: absolute; left: clamp(16px, 4vw, 48px); top: 0; color: var(--muted); }
+
+.piece {
+  position: absolute; cursor: pointer;
+  left: calc(var(--x) * 1vw); top: calc(var(--y) * 1vw); width: calc(var(--w) * 1vw);
+}
+.piece-media {
+  position: relative; z-index: var(--z); aspect-ratio: var(--a);
+  overflow: hidden; background: #050505;
+  filter: saturate(.5) contrast(1.05); transition: filter .5s;
+  box-shadow: 0 14px 50px rgba(0, 0, 0, .75);
+}
+/* Al pasar el ratón la pieza se pone en color y pasa por delante de las demás */
+.piece:hover .piece-media, .piece:focus-visible .piece-media { filter: saturate(1); z-index: 100; }
+.piece-media video, .piece-media img, .piece-media .ph {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+}
+.piece-media .ph { font-size: 3rem; }
+
+/* Pie de cada pieza: rol · año, título y número; siempre por encima de todas las piezas */
+.cap {
+  position: relative; z-index: 110; margin: 10px 14px 0 14px;
+  font-size: .7rem; letter-spacing: .05em; text-transform: uppercase; line-height: 1.4;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px;
+  text-shadow: 0 0 8px #000, 0 0 3px #000;
+}
+.cap-role { color: var(--muted); }
+.cap b { font-size: .8rem; filter: none; }
+.cap i { font-style: normal; color: var(--muted); margin-left: auto; }
+
+@media (max-width: 0px) {
+  .sec-nav { grid-template-columns: 1fr 1fr; row-gap: 6px; }
+  .sec-title { grid-column: 1 / -1; order: -1; }
+  /* En móvil las piezas van una debajo de otra, sin solaparse */
+  .collage { height: auto; display: flex; flex-direction: column; gap: 36px; }
+  /* El texto de intro va después de la primera pieza para que la página empiece con imagen */
+  .intro { position: static; width: auto; padding: 0 16px; order: 1; opacity: 1; }
+  .piece:nth-of-type(n+2) { order: 2; }
+  .piece { position: static; width: auto; }
+  .piece-media { aspect-ratio: 16 / 10; border-radius: 0; z-index: auto; }
+  .cap { margin-left: 16px; }
+}
+
+html.ff .piece-media, html.ff .piece:hover .piece-media { filter: none; }
+html.ff .piece-media { opacity: .75; }
+html.ff .piece:hover .piece-media { opacity: 1; }
+
+/* ---------- Animación al hacer scroll ---------- */
+.reveal { opacity: 0; transform: translateY(40px); transition: opacity .8s, transform .8s cubic-bezier(.2, .8, .2, 1); }
+.reveal.visible { opacity: 1; transform: none; }
+
+/* ---------- Responsive ---------- */
+@media (max-width: 0px) {
+  /* En móvil los paneles pasan a ser tres franjas debajo del texto */
+  .hero { padding-bottom: 60px; }
+  .panels { position: relative; inset: auto; order: 2; display: grid; gap: 10px; margin-top: 36px; }
+  .panels::before, .panel-lines { display: none; }
+  .panel {
+    position: relative; inset: auto; height: 96px;
+    border-radius: 14px; overflow: hidden;
+    border: 1px solid var(--line);
+    pointer-events: auto;
+  }
+  .panel .panel-media { left: 0 !important; width: 100% !important; opacity: .55; clip-path: none !important; }
+  .panel .panel-label { left: 18px !important; top: 50%; bottom: auto; transform: translateY(-50%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .reveal { opacity: 1; transform: none; }
+}
+
+/* ---------- Pantalla de TV de tubo (common.js → initCRT) ---------- */
+html.crt-on, html.crt-on body { height: 100%; overflow: hidden; }
+.crt { position: fixed; inset: 0; background: #000; filter: url(#crt-barrel); }
+.crt-scroll {
+  position: absolute; inset: 0;
+  overflow-x: hidden; overflow-y: auto;
+  scroll-behavior: smooth;
+  background: var(--bg);
+  scrollbar-width: none; /* la barra se deformaría en el borde curvo */
+}
+.crt-scroll::-webkit-scrollbar { display: none; }
+.crt-defs { position: absolute; width: 0; height: 0; }
+/* Marco del tubo: esquinas redondeadas, bordes oscuros, brillo del cristal y líneas de escaneo */
+.crt-frame {
+  position: fixed; inset: 0; z-index: 1000; pointer-events: none;
+  /* Bordes apenas redondeados; la curva la da la viñeta, que oscurece suave hacia fuera */
+  border-radius: 0;
+  box-shadow:
+    0 0 0 60px #000,
+    inset 0 0 7vw .75vw #000,
+    inset 0 0 3vw 0 rgba(0, 0, 0, .4);
+  background:
+    radial-gradient(ellipse at 28% 12%, rgba(255, 255, 255, .055), transparent 38%),
+    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0, 0, 0, .18) 80%, rgba(0, 0, 0, .38) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px);
+}
+
+/* Esquinas desenfocadas: el desenfoque crece hacia los bordes y es máximo en las esquinas */
+.crt-frame::before {
+  content: ""; position: absolute; inset: 0;
+  -webkit-backdrop-filter: blur(7px); backdrop-filter: blur(7px);
+  -webkit-mask-image: radial-gradient(ellipse 80% 78% at 50% 50%, transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 80% 78% at 50% 50%, transparent 55%, #000 100%);
+}
+html.ff .crt-frame::before, html.lite .crt-frame::before { display: none; }
+/* En las secciones, los iconos de las esquinas (volver y correo) quedan sin viñeta ni desenfoque */
+body[data-cat] > .crt-frame {
+  -webkit-mask-image: radial-gradient(ellipse 9vw 8vw at 5.2vw 7vw, transparent 55%, #000 100%),
+                      radial-gradient(ellipse 9vw 8vw at calc(100% - 4.6vw) 7vw, transparent 55%, #000 100%);
+  mask-image: radial-gradient(ellipse 9vw 8vw at 5.2vw 7vw, transparent 55%, #000 100%),
+              radial-gradient(ellipse 9vw 8vw at calc(100% - 4.6vw) 7vw, transparent 55%, #000 100%);
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+
+/* ---------- Modo ligero (Firefox y equipos lentos; common.js → enableLite) ---------- */
+/* Quita lo que más cuesta pintar: el ojo de pez, las sombras de color de los títulos,
+   el grano con mezcla y el desenfoque del menú. El resto de efectos se mantiene */
+html.lite:not(.ff) .crt { filter: none; }
+html.lite .paint, html.lite .glitch { filter: none; }
+html.lite .grain { mix-blend-mode: normal; opacity: .06; }
+html.lite .nav { backdrop-filter: none; background: linear-gradient(to bottom, rgba(10, 10, 10, .92), transparent); }
+html.lite body::after { background: radial-gradient(ellipse at center, transparent 60%, rgba(0, 0, 0, .35)); }
+html.lite .paint, html.lite .glitch { animation: none; }       /* grano quieto */
+html.lite .aurora i { filter: none; animation: none; background: radial-gradient(circle, rgba(255, 255, 255, .5), transparent 65%); }
+html.lite .glow { display: none; }                               /* desenfoque enorme que sigue al ratón */
+
+/* Firefox (o ?fx=lite): además del modo ligero, fuera todo lo que obliga a repintar mucho */
+html.ff body { text-shadow: none; }
+html.ff body::after { display: none; }
+html.ff .cursor { mix-blend-mode: normal; border-color: #fff; }
+html.ff .cursor.hover { background: rgba(255, 255, 255, .15); }
+html.ff .paint, html.ff .glitch, html.ff .hero h1 .pepo,
+html.ff .panel:hover .panel-label, html.ff .jump:hover .paint {
+  background: none; color: #fff; -webkit-text-fill-color: #fff;
+}
+html.ff .hero h1 .pepo { color: var(--wkw); -webkit-text-fill-color: var(--wkw); filter: none; }
+html.ff .panel:hover .panel-label, html.ff .jump:hover .paint { color: var(--c); -webkit-text-fill-color: var(--c); }
+html.ff .grain { inset: 0; animation: none; }
+html.ff .panel-media { filter: none; opacity: .3; }
+html.ff .panel:hover .panel-media { filter: none; opacity: .85; }
+html.ff .crt-frame { box-shadow: 0 0 0 60px #000, inset 0 0 7vw .75vw #000; }
+html.ff .marquee { transform: none; }
+html.ff .ag-hide { color: transparent !important; -webkit-text-fill-color: transparent !important; }
+
+html.lite .smear { filter: none; }
+
+/* Glow nativo de Firefox: sombras de texto, sin copiar la pagina a WebGL. */
+html.firefox-css-glow.lite:not(.gl):not(.fxdbg-no-glow) .paint,
+html.firefox-css-glow.lite:not(.gl):not(.fxdbg-no-glow) .glitch {
+  text-shadow: 0 0 3px rgba(255, 255, 255, .32), 0 0 10px rgba(255, 255, 255, .22);
+}
+html.firefox-css-glow.lite:not(.gl):not(.fxdbg-no-glow) .hero h1 .pepo {
+  text-shadow: 0 0 6px rgba(212, 20, 42, .8), 0 0 22px rgba(212, 20, 42, .45);
+}
+html.firefox-css-glow:not(.gl):not(.fxdbg-no-glow) .badge canvas,
+html.firefox-css-glow:not(.gl):not(.fxdbg-no-glow) .sound-btn {
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, .25));
+}
+
+/* ---------- Email que aparece con glitch al pulsar el icono (section.js → mailPop) ---------- */
+.mail-pop { position: fixed; inset: 0; z-index: 600; display: none; }
+.mail-pop.open { display: block; }
+.mail-pop::before { content: ""; position: absolute; inset: 0; background: rgba(0, 0, 0, .86); opacity: 0; transition: opacity .4s; }
+.mail-pop.shown::before { opacity: 1; }
+.mail-pop-link {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  white-space: nowrap; cursor: pointer;
+  opacity: 0; transition: opacity .15s;
+}
+.mail-pop-link.settled { opacity: 1; }
+.mail-pop-close {
+  position: absolute; top: clamp(14px, 3vh, 30px); right: clamp(16px, 2.6vw, 40px);
+  color: #fff; font-size: 1.2rem; opacity: .7; transition: opacity .2s;
+}
+.mail-pop-close:hover { opacity: 1; }
+
+/* Texto en rojo de neón (frases rojas con glitch, como PEPO) */
+.paint.wkw-on, .glitch.wkw-on {
+  background: var(--noise) 0 0 / 160px 160px, var(--wkw);
+  background-blend-mode: multiply;
+  -webkit-background-clip: text; background-clip: text;
+  filter: drop-shadow(0 0 6px rgba(212, 20, 42, .8)) drop-shadow(0 0 22px rgba(212, 20, 42, .45));
+}
+html.ff .paint.wkw-on { color: var(--wkw); -webkit-text-fill-color: var(--wkw); }
+.mail-pop-link:focus, .mail-pop-link:focus-visible { outline: none; }
+
+/* ---------- Botón de música: vinilo visto desde arriba con el brazo de la aguja (audio.js) ---------- */
+.sound-btn {
+  position: fixed; left: 18px; bottom: 14px; z-index: 1100;
+  width: 86px; height: 86px; padding: 0; color: #fff;
+  opacity: .9; transition: opacity .3s;
+  /* Mismo tratamiento que los textos: glow blanco suave y aberración cromática */
+  filter:
+    drop-shadow(0 0 3px rgba(255, 255, 255, .12))
+    drop-shadow(0 0 10px rgba(255, 255, 255, .08))
+    drop-shadow(-1.5px 0 rgba(255, 61, 127, .55))
+    drop-shadow(1.5px 0 rgba(54, 228, 255, .55));
+}
+.sound-btn:hover { opacity: 1; }
+/* Portada: el vinilo va arriba a la izquierda */
+body:not([data-cat]) .sound-btn { top: 14px; bottom: auto; }
+.sound-btn svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+.sound-btn .g { stroke-width: 1.7; opacity: .5; }
+.sound-btn .dot { fill: currentColor; stroke: none; }
+.sound-btn .arm { transform-box: view-box; transform-origin: 88px 14px; transform: rotate(-36deg); transition: transform .7s cubic-bezier(.5, 0, .2, 1); }
+.sound-btn.on .arm { transform: none; }
+.sound-btn .disc { transform-box: view-box; transform-origin: 42px 56px; animation: vinyl 2.4s linear infinite; animation-play-state: paused; }
+.sound-btn.on .disc { animation-play-state: running; }
+@keyframes vinyl { to { transform: rotate(360deg); } }
+/* Glitch analógico: la imagen se rompe en franjas desplazadas con más aberración */
+.sound-btn.gl { filter:
+    drop-shadow(-4px 0 rgba(255, 61, 127, .8)) drop-shadow(4px 0 rgba(54, 228, 255, .8)); }
+.sound-btn.gl svg { animation: sound-glitch .22s steps(1) forwards; }
+@keyframes sound-glitch {
+  0%   { transform: translate(-5px, 0); clip-path: inset(0 0 58% 0); }
+  25%  { transform: translate(6px, 0);  clip-path: inset(35% 0 20% 0); }
+  50%  { transform: translate(-3px, 2px); clip-path: inset(55% 0 0 0); }
+  75%  { transform: translate(4px, -1px); clip-path: inset(10% 0 40% 0); }
+  100% { transform: none; clip-path: none; }
+}
+.sound-btn.away { opacity: 0; pointer-events: none; }  /* se esconde mientras suena un vídeo del proyecto */
+
+/* Móvil: el ojo de pez recorta los lados, así que el contenido de los bordes necesita más margen */
+@media (max-width: 700px) {
+  .footer { flex-direction: column; align-items: center; text-align: center; padding: 24px 14vw; }
+  .footer a { overflow-wrap: anywhere; }
+  .mail-section { padding-left: 12vw; padding-right: 12vw; }
+  .mail { font-size: clamp(.6rem, 3.8vw, 3.6rem); }
+}
+
+/* iPhone/iPad: curve.js dibuja las piezas con WebGL; el HTML queda casi invisible (sirve para scroll y clics) */
+html.gl .piece-media, html.gl .cap, html.gl .intro, html.gl .sec-title, html.gl .badge, html.gl .footer { opacity: .01 !important; transform: none !important; transition: none !important; }
+
+/* Móvil: el título pasa a una fila propia encima de las dos insignias */
+@media (max-width: 700px) {
+  .sec-nav { grid-template-columns: 1fr 1fr; row-gap: 6px; }
+  .sec-title { grid-column: 1 / -1; order: -1; text-align: center; justify-self: center; }
+}
+
+/* Portada en iPhone/iPad: se dibuja con WebGL; el HTML queda casi invisible */
+html.gl .names, html.gl .role-line, html.gl .panel-label, html.gl .panel-media, html.gl .panel-lines, html.gl .mail, html.gl .smear { opacity: .01 !important; transition: none !important; }
+html.gl .panels::before { display: none; }
+html.gl .hero .pepo, html.gl .ag-layer { opacity: .01 !important; }
+
+/* Pantalla curva (iPhone/iPad y Firefox): el grano de película vuelve a ser el de escritorio */
+html.curve .grain { inset: -50%; mix-blend-mode: overlay; opacity: .14; animation: grain 1s steps(6) infinite; }
+html.gl .sound-btn { opacity: .01 !important; }
+/* Con WebGL el grano se pinta en el lienzo (curve.js); el de HTML se quita */
+html.gl .grain { display: none; }
+/* El desenfoque de las esquinas también lo hace curve.js (el backdrop-filter era lo más caro en iPhone) */
+html.gl .crt-frame::before { display: none; }
+/* Móvil: el scroll lo lleva curve.js (con inercia) en el mismo fotograma en que pinta; el del
+   navegador iba desacompasado con el WebGL y daba tirones */
+html.vscroll .crt-scroll { scroll-behavior: auto; overscroll-behavior: none; }
+html.vscroll .crt-scroll, html.vscroll .crt-scroll * { touch-action: none; }
+html.vscroll .crt-scroll .mail-pop, html.vscroll .crt-scroll .mail-pop * { touch-action: auto; }
+
+/* Grain de Firefox sobre HTML: el de siempre (html.curve .grain: misma textura que escritorio,
+   mezcla overlay, opacidad .14 y animación), sin la textura de ruido blanco y negro */
+html.firefox-css-glow:not(.gl):not(.fxdbg-no-textgrain) .paint,
+html.firefox-css-glow:not(.gl):not(.fxdbg-no-textgrain) .glitch {
+  background-image: var(--firefox-text-noise), linear-gradient(var(--native-ink, #fff), var(--native-ink, #fff));
+  background-size: 160px 160px, auto;
+  background-blend-mode: multiply;
+  -webkit-background-clip: text; background-clip: text;
+  color: transparent; -webkit-text-fill-color: transparent;
+}
+html.firefox-css-glow .paint.wkw-on, html.firefox-css-glow .glitch.wkw-on,
+html.firefox-css-glow .hero h1 .pepo { --native-ink: var(--wkw); }
+html.firefox-css-glow .panel:hover .panel-label,
+html.firefox-css-glow .jump:hover .paint { --native-ink: var(--c); }
+/* Sin la franja oscura del menú arriba (en la pantalla curva se veía como una viñeta) */
+html.curve .nav { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+
+/* ---------- iPhone: curva siempre y viñeta negra ---------- */
+/* El HTML queda invisible bajo el lienzo: los vídeos solo alimentan al WebGL, sin pintarse a tamaño real */
+html.iphone.gl .piece-media video, html.iphone.gl .panel-media video { width: 2px !important; height: 2px !important; }
+html.iphone.gl .paint, html.iphone.gl .glitch { animation: none; }
+html.iphone .aurora, html.iphone .glow { display: none; }
+html.iphone .crt-frame {
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse 74% 70% at 50% 50%, transparent 50%, rgba(0, 0, 0, .5) 72%, rgba(0, 0, 0, .92) 90%, #000 100%);
+  box-shadow: 0 0 0 60px #000, inset 0 0 14vw 4vw #000;
+}
+
+/* ---------- Secciones en Firefox (curve.js): plano mientras haces scroll, curvo al parar ---------- */
+/* Fuera lo que frena el scroll nativo (desenfoque del marco, manchas de fondo) y grano sin mezcla */
+html.hyb .crt-frame::before, html.hyb .aurora, html.hyb .glow { display: none; }
+html.hyb:not(.firefox-css-glow) .grain { mix-blend-mode: normal; opacity: .06; }
+/* Firefox: las piezas planas con el mismo color que las curvas, y el rastro del ratón por encima del lienzo */
+html.hyb.ff .piece-media { opacity: 1; filter: saturate(.5) contrast(1.05); }
+html.hyb .trail { z-index: 401; }
+html.hyb .cap { text-shadow: -1px 0 rgba(255, 61, 127, .55), 1px 0 rgba(54, 228, 255, .55), 0 0 8px rgba(255, 255, 255, .35); }
+/* Parado: las piezas se miden en su sitio final y el vinilo lo pinta el lienzo */
+html.rest .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
+html.rest .sound-btn { opacity: .01 !important; }
+/* Glitch al volver a la vista plana */
+.rest-out { animation: rest-out .16s steps(1) forwards; }
+@keyframes rest-out {
+  0%   { clip-path: inset(0 0 52% 0);   transform: translateX(-9px); }
+  33%  { clip-path: inset(38% 0 22% 0); transform: translateX(11px); }
+  66%  { clip-path: inset(68% 0 8% 0);  transform: translateX(-6px); }
+  100% { clip-path: inset(100% 0 0 0);  transform: none; }
+}

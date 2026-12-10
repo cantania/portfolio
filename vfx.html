@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VFX — Josep Ismael</title>
+  <meta name="description" content="VFX work by Josep Ismael, 3D Generalist.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // iPhone/iPad: versión ligera con pantalla curva (m.html). ?m=0 muestra la versión anterior
+    if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && !/[?&]m=0/.test(location.search))
+      location.replace("m.html?s=vfx");
+  </script>
+</head>
+<!-- El contenido de la página se genera en section.js a partir de data.js -->
+<body data-cat="vfx">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="glow" aria-hidden="true"></div>
+  <div class="grain" aria-hidden="true"></div>
+  <div class="cursor" aria-hidden="true"></div>
+
+  <script src="data.js"></script>
+  <script src="common.js"></script>
+  <script src="analog.js"></script>
+  <script src="audio.js"></script>
+  <script src="section.js"></script>
+</body>
+</html>

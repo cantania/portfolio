@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Josep Ismael</title>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;900&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #000; color: #fff; font-family: Unbounded, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  #screen { position: fixed; left: 0; top: 0; z-index: 1; display: block; }
+  #videos { position: fixed; left: 0; top: 0; width: 2px; height: 2px; overflow: hidden; opacity: .01; z-index: 0; }
+  #videos video { width: 2px; height: 2px; }
+  .lines, .grain, .vignette { position: fixed; pointer-events: none; }
+  .lines { inset: 0; z-index: 3; background: repeating-linear-gradient(0deg, rgba(0,0,0,.16) 0 1px, transparent 1px 3px); }
+  .grain { left: -100px; top: -100px; z-index: 5; opacity: .05; animation: grain .9s steps(1) infinite; will-change: transform; }
+  /* saltos sueltos (sin recorrido): así no parece que el grano se desplace en diagonal */
+  @keyframes grain {
+    0%,100% { transform: translate(0,0); } 12% { transform: translate(-71px,13px); } 25% { transform: translate(37px,-61px); }
+    37% { transform: translate(-19px,-43px); } 50% { transform: translate(53px,29px); } 62% { transform: translate(-47px,67px); }
+    75% { transform: translate(11px,-17px); } 87% { transform: translate(-59px,-71px); }
+  }
+  .vignette {
+    inset: 0; z-index: 6;
+    background: radial-gradient(ellipse 74% 70% at 50% 50%, transparent 50%, rgba(0,0,0,.5) 72%, rgba(0,0,0,.92) 90%, #000 100%);
+    box-shadow: inset 0 0 14vw 4vw #000;
+  }
+  #viewer { position: fixed; inset: 0; z-index: 20; background: #000; display: none; flex-direction: column; justify-content: center; gap: 16px; padding: 60px 16px; overflow-y: auto; }
+  #viewer.open { display: flex; }
+  #viewer video, #viewer img, #viewer iframe { width: 100%; max-height: 60vh; border: 0; }
+  #viewer iframe { aspect-ratio: 16/9; }
+  #viewer h2 { font-size: 18px; font-weight: 900; text-transform: uppercase; }
+  #viewer p { font: 13px/1.5 system-ui, sans-serif; opacity: .8; }
+  #close { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 16px; background: none; border: 0; color: #fff; font-size: 24px; }
+  /* Música: el vinilo de audio.js (sin el filtro de grano, caro en Safari) */
+  .sound-btn { position: fixed; left: 18px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 12; width: 76px; height: 76px; padding: 0; background: none; border: 0; color: #fff; opacity: .9; }
+  .sound-btn svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(-1.5px 0 rgba(255,61,127,.55)) drop-shadow(1.5px 0 rgba(54,228,255,.55)); }
+  .sound-btn .g { stroke-width: 1.7; opacity: .5; }
+  .sound-btn .dot { fill: currentColor; stroke: none; }
+  .sound-btn .arm { transform-origin: 88px 14px; transform: rotate(-36deg); transition: transform .7s; }
+  .sound-btn.on .arm { transform: none; }
+  .sound-btn .disc { transform-origin: 42px 56px; animation: vinyl 2.4s linear infinite; animation-play-state: paused; }
+  .sound-btn.on .disc { animation-play-state: running; }
+  @keyframes vinyl { to { transform: rotate(360deg); } }
+  #mailpop { position: fixed; inset: 0; z-index: 25; background: rgba(0,0,0,.9); display: none; align-items: center; justify-content: center; }
+  #mailpop.open { display: flex; }
+  #mailtext { background: none; border: 0; color: #fff; font: 900 min(4.4vw, 40px) Unbounded, system-ui, sans-serif; text-shadow: -1.5px 0 rgba(255,61,127,.7), 1.5px 0 rgba(54,228,255,.7), 0 0 10px rgba(255,255,255,.4); }
+  #mailtext.red { color: #d4142a; }
+  #mailclose { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; background: none; border: 0; color: #fff; font-size: 24px; }
+</style>
+</head>
+<body>
+<div id="spacer"></div>
+<canvas id="screen"></canvas>
+<div id="videos"></div>
+<div class="lines"></div>
+<canvas class="grain" id="grain"></canvas>
+<div class="vignette"></div>
+<div id="viewer"><button id="close" aria-label="Close">✕</button><div id="media"></div><h2 id="vtitle"></h2><p id="vdesc"></p></div>
+<div id="mailpop"><button id="mailclose" aria-label="Close">✕</button><button id="mailtext"></button></div>
+<script src="data.js"></script>
+<script src="audio.js"></script>
+<script>
+// Versión móvil: el mismo motor de la prueba (lab.html) con el contenido real de data.js.
+// No hay página HTML debajo: solo el scroll nativo y un lienzo WebGL fijo con la pantalla curva
+const K = .16;
+const q = new URLSearchParams(location.search);
+const cat = SECTIONS[q.get("s")] ? q.get("s") : "vfx";
+const ORDER = { anim: ["anim", "vfx", "game"], vfx: ["vfx", "anim", "game"], game: ["game", "vfx", "anim"] }[cat];
+const SLOTS = [[0, 0, 50, 16/9], [44, 4, 56, 3/2], [8, 31, 52, 21/9], [64, 37, 36, 3/4], [0, 56, 38, 1], [30, 66, 46, 16/10]];
+const D = Math.min(1.5, devicePixelRatio || 1);
+const $ = id => document.getElementById(id);
+const cv = $("screen");
+let W = 0, H = 0, pieces = [], heads = [], fixed = {};
+
+// ---------- Vídeos: solo existen los cercanos y solo suenan los que se ven ----------
+const light = src => src.replace(/^video\/([^/]+\.mp4)$/, "video/m/$1");
+const posterUrl = src => src.replace(/^video\/m\/([^/]+)\.mp4$/, "video/m/p/$1.jpg");
+const images = new Map();
+function image(url) {
+  let i = images.get(url);
+  if (!i) { i = new Image(); if (/^https?:/.test(url)) i.crossOrigin = "anonymous"; i.src = url; images.set(url, i); }
+  return i;
+}
+const videos = new Map();
+function video(src) {
+  let s = videos.get(src);
+  if (s) return s;
+  const v = document.createElement("video");
+  v.muted = true; v.loop = true; v.playsInline = true; v.preload = "auto";
+  v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+  v.src = src;
+  $("videos").append(v);
+  s = { v, fresh: true, t: -1, up: false, rvfc: !!v.requestVideoFrameCallback };
+  if (s.rvfc) { const cb = () => { s.fresh = true; v.requestVideoFrameCallback(cb); }; v.requestVideoFrameCallback(cb); }
+  videos.set(src, s);
+  return s;
+}
+function manageVideos(sy) {
+  const open = $("viewer").classList.contains("open");
+  const play = new Set();
+  pieces.forEach(p => { if (p.video && !open && p.y + p.h > sy && p.y < sy + H) play.add(p.video); });
+  videos.forEach((s, src) => {
+    if (play.has(src)) { if (s.v.paused) s.v.play().catch(() => {}); }
+    else if (!s.v.paused) s.v.pause();
+  });
+}
+
+// ---------- Textos (se pintan una vez, con aberración y glow) ----------
+function textCanvas(text, size, maxW, color = "#fff") {
+  const pad = 12, c = document.createElement("canvas"), x = c.getContext("2d"), font = `900 ${size}px Unbounded, system-ui`;
+  x.font = font;
+  const lines = [];
+  text.split("\n").forEach(part => {
+    let line = "";
+    part.split(" ").forEach(word => {
+      const t = line ? line + " " + word : word;
+      if (maxW && line && x.measureText(t).width > maxW) { lines.push(line); line = word; } else line = t;
+    });
+    lines.push(line);
+  });
+  const lh = size * 1.25;
+  const w = Math.ceil(Math.max(...lines.map(l => x.measureText(l).width))) + pad * 2, h = Math.ceil(lines.length * lh) + pad * 2;
+  c.width = Math.ceil(w * D); c.height = Math.ceil(h * D);
+  x.scale(D, D); x.font = font; x.textBaseline = "middle"; x.textAlign = "center";
+  lines.forEach((l, i) => {
+    const y = pad + lh * (i + .5);
+    x.shadowBlur = 0;
+    x.fillStyle = "rgba(255,61,127,.65)"; x.fillText(l, w / 2 - 1.5, y);
+    x.fillStyle = "rgba(54,228,255,.65)"; x.fillText(l, w / 2 + 1.5, y);
+    x.shadowColor = "rgba(255,255,255,.45)"; x.shadowBlur = 10; x.fillStyle = color; x.fillText(l, w / 2, y);
+  });
+  return { c, w, h };
+}
+
+const probe = document.createElement("div");
+probe.style.cssText = "position:fixed;left:0;top:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none";
+document.body.append(probe);
+const bigHeight = () => Math.max(innerHeight, probe.offsetHeight);
+function layout() {
+  W = innerWidth; H = bigHeight();
+  const vw = W / 100;
+  textureOf.forEach(t => gl.deleteTexture(t)); textureOf.clear();
+  pieces = []; heads = [];
+  let top = 30 * vw;
+  ORDER.forEach((c, si) => {
+    const titles = (SECTIONS[c].titles || [SECTIONS[c].title]).map(t => textCanvas(t, Math.round(W * .09), W * .8));
+    if (si) { heads.push({ y: top, titles }); top += titles[0].h + 6 * vw; } else heads.push({ y: -1e9, titles });
+    let bottom = top;
+    PROJECTS.filter(p => p.cat === c).forEach((p, i) => {
+      const [sx, sy, sw, a] = SLOTS[i % SLOTS.length];
+      const it = { p, x: sx * vw, y: top + (sy * 1.45 + Math.floor(i / SLOTS.length) * 130.5) * vw, w: sw * vw };
+      it.h = it.w / a;
+      const media = (p.banner && p.banner[0]) || p.thumb || HERO_VIDEOS[c] || "";
+      if (/\.mp4$/i.test(media)) { it.video = light(media); it.poster = image(posterUrl(it.video)); }
+      else if (media) it.poster = image(media);
+      const role = [p.tags && p.tags[0], p.year].filter(Boolean).join(" · ");
+      it.cap = textCanvas(`${p.title}\n${role}  ${String(i + 1).padStart(3, "0")}`.toUpperCase(), Math.max(9, W * .026), Math.max(it.w, 40 * vw));
+      pieces.push(it);
+      bottom = Math.max(bottom, it.y + it.h + it.cap.h);
+    });
+    top = bottom + 14 * vw;
+  });
+  fixed.back = textCanvas("<<<", Math.round(W * .06));
+  fixed.mail = textCanvas("✉", Math.round(W * .09));
+  const red = t => textCanvas(t, Math.round(W * .03), W * .26, "#d4142a");
+  badges.back = [fixed.back, ["TAKE ME BACK HOME", "GET ME OUT OF HERE", "HELP ME PLEASE", "LET ME OUT", "SAVE ME", "DON'T LEAVE ME HERE"].map(red)];
+  badges.mail = [fixed.mail, [textCanvas("☎", Math.round(W * .09)), ...["CALL ME", "PICK UP", "ANSWER ME", "DON'T HANG UP", "PLEASE ANSWER"].map(red)]];
+  fixed.foot = textCanvas("josepismaeltrias@gmail.com", Math.round(W * .028));
+  fixed.footY = top;
+  $("spacer").style.height = top + H * .35 + "px";
+  sizeCanvas();
+  // 3) todo lo que se puede preparar antes, antes: vídeos y texturas de texto
+  pieces.forEach(p => { if (p.video) video(p.video); tex(p.cap.c); });
+  heads.forEach(h => h.titles.forEach(t => tex(t.c)));
+  [fixed.back, fixed.mail, fixed.foot].forEach(t => tex(t.c));
+}
+function sizeCanvas() {
+  cv.width = Math.round(W * D); cv.height = Math.round(H * D); cv.style.width = W + "px"; cv.style.height = H + "px";
+}
+
+// ---------- WebGL ----------
+const gl = cv.getContext("webgl", { alpha: false, antialias: false });
+const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
+const prog = gl.createProgram();
+gl.attachShader(prog, shader(gl.VERTEX_SHADER, `
+  attribute vec2 a; uniform vec4 uRect, uUv; uniform vec2 uView; varying vec2 vUv;
+  void main() {
+    vec2 p = uRect.xy + a * uRect.zw;
+    vec2 s = vec2(p.x / uView.x * 2. - 1., 1. - p.y / uView.y * 2.);
+    vec2 f = s * ${1 + K};
+    float r = length(f), t = r;
+    for (int i = 0; i < 6; i++) t -= (t + ${K} * t * t * t - r) / (1. + ${3 * K} * t * t);
+    gl_Position = vec4(r > 0. ? f * (t / r) : f, 0., 1.);
+    vUv = uUv.xy + a * uUv.zw;
+  }`));
+gl.attachShader(prog, shader(gl.FRAGMENT_SHADER, `
+  precision mediump float;
+  uniform sampler2D uTex; uniform float uSat; varying vec2 vUv;
+  void main() {
+    vec4 c = texture2D(uTex, vUv);
+    gl_FragColor = vec4(mix(vec3(dot(c.rgb, vec3(.299, .587, .114))), c.rgb, uSat), c.a);
+  }`));
+gl.linkProgram(prog); gl.useProgram(prog);
+const U = n => gl.getUniformLocation(prog, n);
+const uRect = U("uRect"), uUv = U("uUv"), uView = U("uView"), uSat = U("uSat");
+const NX = 20, NY = 30, verts = [], idx = [];
+for (let j = 0; j <= NY; j++) for (let i = 0; i <= NX; i++) verts.push(i / NX, j / NY);
+for (let j = 0; j < NY; j++) for (let i = 0; i < NX; i++) { const a = j * (NX + 1) + i, b = a + 1, c = a + NX + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
+gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint16Array(idx), gl.STATIC_DRAW);
+gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+function newTex() {
+  const t = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]]
+    .forEach(([k, v]) => gl.texParameteri(gl.TEXTURE_2D, k, v));
+  return t;
+}
+const upload = src => gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+const textureOf = new Map();
+function tex(source) {
+  let t = textureOf.get(source);
+  if (!t) { t = newTex(); upload(source); textureOf.set(source, t); }
+  return t;
+}
+function quad(t, x, y, w, h, u = 0, v = 0, du = 1, dv = 1, sat = 1) {
+  gl.bindTexture(gl.TEXTURE_2D, t);
+  gl.uniform4f(uRect, x, y, w, h); gl.uniform4f(uUv, u, v, du, dv); gl.uniform1f(uSat, sat);
+  gl.drawElements(gl.TRIANGLES, idx.length, gl.UNSIGNED_SHORT, 0);
+}
+// Las fotos pasan por un lienzo (Safari no sube bien los SVG directamente)
+const rasters = new Map();
+function raster(img) {
+  let c = rasters.get(img);
+  if (!c) {
+    c = document.createElement("canvas");
+    c.width = Math.min(800, img.naturalWidth); c.height = Math.round(c.width * img.naturalHeight / img.naturalWidth) || 1;
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    rasters.set(img, c);
+  }
+  return c;
+}
+// Imagen de una pieza: el fotograma del vídeo si ya lo hay; si no, su foto
+function media(p, y) {
+  const s = p.video && videos.get(p.video);
+  let t = null, mw = 0, mh = 0;
+  if (s) {
+    const v = s.v;
+    if (!s.rvfc && v.currentTime !== s.t) s.fresh = true;
+    if (v.readyState >= 2 && v.videoWidth && (!s.up || s.fresh) && budget > 0) {
+      budget--;
+      if (!s.tex) s.tex = newTex();
+      gl.bindTexture(gl.TEXTURE_2D, s.tex); upload(v);
+      s.up = true; s.fresh = false; s.t = v.currentTime; s.w = v.videoWidth; s.h = v.videoHeight;
+    }
+    if (s.up) { t = s.tex; mw = s.w; mh = s.h; }
+  }
+  if (!t && p.poster && p.poster.complete && p.poster.naturalWidth) {
+    const c = raster(p.poster);
+    t = tex(c); mw = c.width; mh = c.height;
+  }
+  if (!t) return;
+  const src = mw / mh, box = p.w / p.h, cw = src > box ? box / src : 1, ch = src > box ? 1 : src / box;
+  quad(t, p.x, y, p.w, p.h, (1 - cw) / 2, (1 - ch) / 2, cw, ch, .8);   // un poco desaturado
+}
+
+// ---------- Glitch: la imagen se rompe en franjas desplazadas durante un momento ----------
+const badges = {};
+const swaps = new Map();
+function glitched(key, item, x, y) {
+  let st = swaps.get(key);
+  if (!st) swaps.set(key, st = { item, at: 0 });
+  const now = performance.now();
+  if (st.item !== item) { st.item = item; st.at = now; }
+  const t = tex(item.c);
+  if (now - st.at > 280) { quad(t, x, y, item.w, item.h); return; }
+  const N = 5;
+  for (let i = 0; i < N; i++) {
+    const dx = (Math.random() - .5) * 36;
+    quad(t, x + dx, y + item.h * i / N, item.w, item.h / N, 0, i / N, 1, 1 / N);
+  }
+}
+// cada pocos segundos una insignia enseña, muy poco rato, otra cosa
+const shownBadge = {};
+function badge(name) {
+  const now = performance.now(), b = badges[name];
+  let st = shownBadge[name];
+  if (!st) st = shownBadge[name] = { item: b[0], next: now + 2500 };
+  if (now > st.next) {
+    const base = st.item === b[0];
+    st.item = base ? b[1][(Math.random() * b[1].length) | 0] : b[0];
+    st.next = now + (base ? 600 : 2000 + Math.random() * 3000);
+  }
+  return st.item;
+}
+
+// ---------- Bucle ----------
+let budget = 4, lastY = -1, lastMove = -1e9, lastManage = 0;
+const seen = (y, h, sy) => y + h + 60 > sy && y - 60 < sy + H;
+function titleNow(sy) {
+  let head = heads[0];
+  heads.forEach(h => { if (h.y - sy <= 24) head = h; });
+  return head.titles[Math.floor(performance.now() / 2800) % head.titles.length];
+}
+function frame() {
+  requestAnimationFrame(frame);
+  if ($("viewer").classList.contains("open")) return;
+  const t0 = performance.now();
+  const sy = scrollY;
+  if (sy !== lastY) { lastY = sy; lastMove = t0; }
+  const moving = t0 - lastMove < 180;
+  if (!moving && t0 - lastManage > 200) { lastManage = t0; manageVideos(sy); }
+  budget = moving ? 1 : 4;
+  gl.viewport(0, 0, cv.width, cv.height);
+  gl.uniform2f(uView, W, H);
+  gl.clearColor(10/255, 10/255, 10/255, 1); gl.clear(gl.COLOR_BUFFER_BIT);
+  gl.disable(gl.BLEND);
+  pieces.forEach(p => { if (seen(p.y, p.h, sy)) media(p, p.y - sy); });
+  gl.enable(gl.BLEND);
+  pieces.forEach(p => { if (seen(p.y + p.h, p.cap.h, sy)) quad(tex(p.cap.c), p.x + (p.w - p.cap.w) / 2, p.y + p.h - sy, p.cap.w, p.cap.h); });
+  const title = titleNow(sy);
+  heads.slice(1).forEach(h => { const y = h.y - sy; if (y > 24 && y < H) quad(tex(h.titles[0].c), (W - h.titles[0].w) / 2, y, h.titles[0].w, h.titles[0].h); });
+  glitched("title", title, (W - title.w) / 2, 24);
+  const b = badge("back"), c = badge("mail");
+  glitched("back", b, 6, 96);
+  glitched("mail", c, W - 6 - c.w, 96);
+  quad(tex(fixed.foot.c), (W - fixed.foot.w) / 2, fixed.footY - sy, fixed.foot.w, fixed.foot.h);
+  if (meter) measure(moving, performance.now() - t0);
+}
+
+// ---------- Medidor (?dbg=1): qué pasa mientras haces scroll ----------
+const meter = q.get("dbg") === "1" ? document.body.appendChild(document.createElement("div")) : null;
+if (meter) meter.style.cssText = "position:fixed;left:8px;right:8px;top:45%;z-index:30;background:rgba(0,0,0,.85);color:#0f0;font:13px/1.5 monospace;padding:8px;border:1px solid #0f0;pointer-events:none;white-space:pre";
+let prevT = 0, nF = 0, sumF = 0, slow = 0, worst = 0, draw = 0, drawMax = 0, resizes = 0, shownT = 0;
+addEventListener("resize", () => resizes++);
+function measure(moving, ms) {
+  const now = performance.now(), dt = now - prevT; prevT = now;
+  if (moving && dt < 500) { nF++; sumF += dt; if (dt > 25) slow++; worst = Math.max(worst, dt); draw += ms; drawMax = Math.max(drawMax, ms); }
+  if (now - shownT < 500) return;
+  shownT = now;
+  meter.textContent = nF ? "AL HACER SCROLL\nFPS " + Math.round(1000 * nF / sumF) + "   saltos " + slow + " de " + nF +
+    "\npeor " + Math.round(worst) + " ms\ndibujo " + (draw / nF).toFixed(1) + " ms (máx " + Math.round(drawMax) + ")" +
+    "\nvídeos sonando " + [...videos.values()].filter(s => !s.v.paused).length + " de " + videos.size +
+    "\ncambios de tamaño " + resizes : "haz scroll arriba y abajo…";
+}
+
+// ---------- Toques: se deshace la curva para saber qué hay debajo del dedo ----------
+function unbend(x, y) {
+  const qx = x / W * 2 - 1, qy = 1 - y / H * 2, m = (1 + K * (qx * qx + qy * qy)) / (1 + K);
+  return [(qx * m + 1) / 2 * W, (1 - qy * m) / 2 * H];
+}
+cv.addEventListener("click", e => {
+  const [x, y] = unbend(e.clientX, e.clientY), sy = scrollY;
+  const hit = (bx, by, bw, bh) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
+  if (hit(0, 80, W * .3, fixed.back.h + 20)) { location.href = "index.html"; return; }
+  if (hit(W * .7, 80, W * .3, fixed.mail.h + 20)) { openMail(); return; }
+  if (hit(0, fixed.footY - sy - 10, W, fixed.foot.h + 20)) { openMail(); return; }
+  const p = [...pieces].reverse().find(p => hit(p.x, p.y - sy, p.w, p.h + p.cap.h));
+  if (p) openProject(p.p);
+});
+function openProject(p) {
+  const src = p.video || (p.banner && p.banner[0]) || p.thumb || "";
+  const media = $("media");
+  media.textContent = "";
+  const list = p.clips || (src ? [src] : []);
+  list.forEach(u => {
+    const el = document.createElement(/\.mp4$/i.test(u) ? "video" : /^https?:/.test(u) ? "iframe" : "img");
+    el.src = u;
+    if (el.tagName === "VIDEO") { el.controls = true; el.autoplay = true; el.playsInline = true; el.muted = !!p.clips; el.loop = !!p.clips; }
+    media.append(el);
+  });
+  $("vtitle").textContent = p.title;
+  $("vdesc").textContent = p.description || p.desc || "";
+  $("viewer").classList.add("open");
+  videos.forEach(s => s.v.pause());
+}
+$("close").onclick = () => { $("viewer").classList.remove("open"); $("media").textContent = ""; };
+
+// ---------- Correo ----------
+const MAIL = "josepismaeltrias@gmail.com";
+let mailTimer = 0;
+function mailSay(text) { const t = $("mailtext"); t.textContent = text; t.classList.toggle("red", text !== MAIL); }
+function openMail() {
+  $("mailpop").classList.add("open"); mailSay(MAIL);
+  clearInterval(mailTimer);
+  mailTimer = setInterval(() => { mailSay("CLICK ME TO COPY"); setTimeout(() => mailSay(MAIL), 400); }, 1600);
+}
+$("mailclose").onclick = () => { clearInterval(mailTimer); $("mailpop").classList.remove("open"); };
+$("mailtext").onclick = async () => {
+  clearInterval(mailTimer);
+  try { await navigator.clipboard.writeText(MAIL); mailSay("COPIED!"); } catch (e) { location.href = "mailto:" + MAIL; }
+};
+
+// Grano: se pinta una vez y luego solo se mueve
+(function () {
+  const g = $("grain"); g.width = innerWidth + 200; g.height = innerHeight + 300;
+  const tile = document.createElement("canvas"); tile.width = tile.height = 128;
+  const x = tile.getContext("2d"), d = x.createImageData(128, 128);
+  for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i+1] = d.data[i+2] = Math.random() * 255; d.data[i+3] = 255; }
+  x.putImageData(d, 0, 0);
+  const gx = g.getContext("2d"); gx.fillStyle = gx.createPattern(tile, "repeat"); gx.fillRect(0, 0, g.width, g.height);
+})();
+
+let rt;
+addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth !== W) layout(); }, 200); });
+addEventListener("touchstart", () => videos.forEach(s => { s.fresh = true; }), { passive: true });
+Promise.race([document.fonts.load("900 20px Unbounded"), new Promise(r => setTimeout(r, 1500))]).then(() => { layout(); requestAnimationFrame(frame); });
+</script>
+</body>
+</html>
