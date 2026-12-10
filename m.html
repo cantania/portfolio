@@ -47,6 +47,12 @@
   #mailtext { background: none; border: 0; color: #fff; font: 900 min(4.4vw, 40px) Unbounded, system-ui, sans-serif; text-shadow: -1.5px 0 rgba(255,61,127,.7), 1.5px 0 rgba(54,228,255,.7), 0 0 10px rgba(255,255,255,.4); }
   #mailtext.red { color: #d4142a; }
   #mailclose { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; background: none; border: 0; color: #fff; font-size: 24px; }
+  #screen { cursor: pointer; }
+  @media (min-width: 701px) {
+    #viewer { align-items: center; }
+    #viewer > * { width: min(1000px, 90vw); }
+    .vignette { box-shadow: inset 0 0 6vw 1vw #000; }
+  }
 </style>
 </head>
 <body>
@@ -61,9 +67,11 @@
 <script src="data.js"></script>
 <script src="audio.js"></script>
 <script>
-// Versión móvil: el mismo motor de la prueba (lab.html) con el contenido real de data.js.
+// Versión ligera (iPhone/iPad y Firefox): el mismo motor de la prueba (lab.html) con el contenido real de data.js.
 // No hay página HTML debajo: solo el scroll nativo y un lienzo WebGL fijo con la pantalla curva
-const K = .16;
+// WIDE: Firefox de escritorio (misma curva que la web de escritorio y tamaños de pantalla grande)
+const WIDE = innerWidth > 700, FF = /firefox/i.test(navigator.userAgent);
+const K = WIDE ? .0975 : .16;
 const q = new URLSearchParams(location.search);
 const cat = SECTIONS[q.get("s")] ? q.get("s") : "vfx";
 const ORDER = { anim: ["anim", "vfx", "game"], vfx: ["vfx", "anim", "game"], game: ["game", "vfx", "anim"] }[cat];
@@ -99,7 +107,10 @@ function video(src) {
 function manageVideos(sy) {
   const open = $("viewer").classList.contains("open");
   const play = new Set();
-  pieces.forEach(p => { if (p.video && !open && p.y + p.h > sy && p.y < sy + H) play.add(p.video); });
+  const mid = sy + H / 2;
+  pieces.filter(p => p.video && !open && p.y + p.h > sy && p.y < sy + H)
+    .sort((a, b) => Math.abs(a.y + a.h / 2 - mid) - Math.abs(b.y + b.h / 2 - mid))
+    .slice(0, FF ? 4 : 99).forEach(p => play.add(p.video));
   videos.forEach((s, src) => {
     if (play.has(src)) { if (s.v.paused) s.v.play().catch(() => {}); }
     else if (!s.v.paused) s.v.pause();
@@ -142,31 +153,32 @@ function layout() {
   const vw = W / 100;
   textureOf.forEach(t => gl.deleteTexture(t)); textureOf.clear();
   pieces = []; heads = [];
-  let top = 30 * vw;
+  let top = (WIDE ? 9 : 30) * vw;
+  const SPREAD = WIDE ? 1 : 1.45;
   ORDER.forEach((c, si) => {
-    const titles = (SECTIONS[c].titles || [SECTIONS[c].title]).map(t => textCanvas(t, Math.round(W * .09), W * .8));
+    const titles = (SECTIONS[c].titles || [SECTIONS[c].title]).map(t => textCanvas(t, WIDE ? Math.round(Math.min(W * .055, 96)) : Math.round(W * .09), W * (WIDE ? .6 : .8)));
     if (si) { heads.push({ y: top, titles }); top += titles[0].h + 6 * vw; } else heads.push({ y: -1e9, titles });
     let bottom = top;
     PROJECTS.filter(p => p.cat === c).forEach((p, i) => {
       const [sx, sy, sw, a] = SLOTS[i % SLOTS.length];
-      const it = { p, x: sx * vw, y: top + (sy * 1.45 + Math.floor(i / SLOTS.length) * 130.5) * vw, w: sw * vw };
+      const it = { p, x: sx * vw, y: top + (sy * SPREAD + Math.floor(i / SLOTS.length) * 90 * SPREAD) * vw, w: sw * vw };
       it.h = it.w / a;
       const media = (p.banner && p.banner[0]) || p.thumb || HERO_VIDEOS[c] || "";
       if (/\.mp4$/i.test(media)) { it.video = light(media); it.poster = image(posterUrl(it.video)); }
       else if (media) it.poster = image(media);
       const role = [p.tags && p.tags[0], p.year].filter(Boolean).join(" · ");
-      it.cap = textCanvas(`${p.title}\n${role}  ${String(i + 1).padStart(3, "0")}`.toUpperCase(), Math.max(9, W * .026), Math.max(it.w, 40 * vw));
+      it.cap = textCanvas(`${p.title}\n${role}  ${String(i + 1).padStart(3, "0")}`.toUpperCase(), WIDE ? 13 : Math.max(9, W * .026), Math.max(it.w, 40 * vw));
       pieces.push(it);
       bottom = Math.max(bottom, it.y + it.h + it.cap.h);
     });
     top = bottom + 14 * vw;
   });
-  fixed.back = textCanvas("<<<", Math.round(W * .06));
-  fixed.mail = textCanvas("✉", Math.round(W * .09));
-  const red = t => textCanvas(t, Math.round(W * .03), W * .26, "#d4142a");
+  fixed.back = textCanvas("<<<", WIDE ? 38 : Math.round(W * .06));
+  fixed.mail = textCanvas("✉", WIDE ? 44 : Math.round(W * .09));
+  const red = t => textCanvas(t, WIDE ? 18 : Math.round(W * .03), W * (WIDE ? .18 : .26), "#d4142a");
   badges.back = [fixed.back, ["TAKE ME BACK HOME", "GET ME OUT OF HERE", "HELP ME PLEASE", "LET ME OUT", "SAVE ME", "DON'T LEAVE ME HERE"].map(red)];
   badges.mail = [fixed.mail, [textCanvas("☎", Math.round(W * .09)), ...["CALL ME", "PICK UP", "ANSWER ME", "DON'T HANG UP", "PLEASE ANSWER"].map(red)]];
-  fixed.foot = textCanvas("josepismaeltrias@gmail.com", Math.round(W * .028));
+  fixed.foot = textCanvas("josepismaeltrias@gmail.com", WIDE ? 14 : Math.round(W * .028));
   fixed.footY = top;
   $("spacer").style.height = top + H * .35 + "px";
   sizeCanvas();
@@ -312,6 +324,7 @@ function frame() {
   const sy = scrollY;
   if (sy !== lastY) { lastY = sy; lastMove = t0; }
   const moving = t0 - lastMove < 180;
+  if (FF && moving) videos.forEach(v => { if (!v.v.paused) v.v.pause(); });
   if (!moving && t0 - lastManage > 200) { lastManage = t0; manageVideos(sy); }
   budget = moving ? 1 : 4;
   gl.viewport(0, 0, cv.width, cv.height);
@@ -377,6 +390,7 @@ function openProject(p) {
   $("viewer").classList.add("open");
   videos.forEach(s => s.v.pause());
 }
+addEventListener("keydown", e => { if (e.key === "Escape") { $("close").click(); $("mailclose").click(); } });
 $("close").onclick = () => { $("viewer").classList.remove("open"); $("media").textContent = ""; };
 
 // ---------- Correo ----------
@@ -405,7 +419,7 @@ $("mailtext").onclick = async () => {
 })();
 
 let rt;
-addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth !== W) layout(); }, 200); });
+addEventListener("resize", () => { clearTimeout(rt); rt = setTimeout(() => { if (innerWidth !== W) layout(); else if (!matchMedia("(hover: none)").matches) { H = bigHeight(); sizeCanvas(); } }, 200); });
 addEventListener("touchstart", () => videos.forEach(s => { s.fresh = true; }), { passive: true });
 Promise.race([document.fonts.load("900 20px Unbounded"), new Promise(r => setTimeout(r, 1500))]).then(() => { layout(); requestAnimationFrame(frame); });
 </script>

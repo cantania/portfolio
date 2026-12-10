@@ -10,8 +10,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
   <script>
-    // iPhone/iPad: versión ligera con pantalla curva (m.html). ?m=0 muestra la versión anterior
-    if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)) && !/[?&]m=0/.test(location.search))
+    // iPhone/iPad y Firefox: versión ligera con pantalla curva (m.html). ?m=0 muestra la versión anterior
+    if ((/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1) || /firefox/i.test(navigator.userAgent)) && !/[?&](m=0|dbg=1)/.test(location.search))
       location.replace("m.html?s=anim");
   </script>
 </head>
