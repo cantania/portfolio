@@ -304,3 +304,25 @@ initAnalog();
 
 // iPhone/iPad: pantalla curva con WebGL (ver curve.js)
 initCurveRenderer();
+
+// ---------- Reel en Firefox ----------
+// El reproductor de Vimeo dentro del filtro del ojo de pez puede quedarse en blanco en Firefox.
+// Allí se muestra la miniatura (curvada) y al pulsarla el vídeo se abre fuera del filtro
+(function reelFirefox() {
+  const box = document.querySelector(".reel");
+  if (!box || !FIREFOX_BROWSER) return;
+  const THUMB = "https://i.vimeocdn.com/video/2188860766-fd72ab7d459d379875504b19de97a38ab2b14c8e3a8620025635a195ca43c8bc-d_1280";
+  box.innerHTML = '<button type="button" class="reel-play" aria-label="Play demo reel"><img src="' + THUMB + '" alt="Demo reel"><span>▶</span></button>';
+  box.firstChild.addEventListener("click", () => {
+    const view = document.createElement("div");
+    view.className = "reel-view keep-out";
+    view.innerHTML = '<button type="button" class="reel-close" aria-label="Close">✕</button>' +
+      '<iframe src="https://player.vimeo.com/video/1216328675?autoplay=1&title=0&byline=0&portrait=0&dnt=1" title="Demo reel" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>' +
+      '<a href="https://vimeo.com/1216328675" target="_blank" rel="noopener">Watch on Vimeo</a>';
+    const close = () => { view.remove(); removeEventListener("keydown", esc); };
+    const esc = e => { if (e.key === "Escape") close(); };
+    view.addEventListener("click", e => { if (e.target === view || e.target.closest(".reel-close")) close(); });
+    addEventListener("keydown", esc);
+    document.body.append(view);
+  });
+})();
