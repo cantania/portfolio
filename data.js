@@ -208,7 +208,7 @@ const PROJECTS = [
     short: "Assets and vehicles for simulation games.",
     desc: "Freelance asset and vehicle creation for eSimGames’ simulation titles.",
     tags: ["Asset Artist", "Vehicles", "Videogames"],
-    thumb: "",
+    thumb: "img/esimgames-vehicles.png",
     video: "",
   },
 ];
