@@ -159,7 +159,7 @@ function layout() {
   const SPREAD = WIDE ? 1 : 1.45;
   ORDER.forEach((c, si) => {
     const titles = (SECTIONS[c].titles || [SECTIONS[c].title]).map(t => textCanvas(t, WIDE ? Math.round(Math.min(W * .055, 96)) : Math.round(W * .09), W * (WIDE ? .6 : .8)));
-    if (si) { heads.push({ y: top, titles }); top += titles[0].h + 6 * vw; } else heads.push({ y: -1e9, titles });
+    if (si) { heads.push({ y: top, titles }); top += titles[0].h + (WIDE ? 4 : 5) * vw; } else heads.push({ y: -1e9, titles });
     let bottom = top;
     PROJECTS.filter(p => p.cat === c).forEach((p, i) => {
       const [sx, sy, sw, a] = SLOTS[i % SLOTS.length];
@@ -173,7 +173,7 @@ function layout() {
       pieces.push(it);
       bottom = Math.max(bottom, it.y + it.h + it.cap.h);
     });
-    top = bottom + 14 * vw;
+    top = bottom + (WIDE ? 5 : 8) * vw;
   });
   fixed.back = textCanvas("<<<", WIDE ? 38 : Math.round(W * .06));
   fixed.mail = textCanvas("✉", WIDE ? 44 : Math.round(W * .09));

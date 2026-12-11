@@ -781,3 +781,11 @@ body:not([data-cat]) .sound-btn { left: max(18px, 6vmin); top: max(14px, 6vmin);
 .mail-section.sec-end::after { background: radial-gradient(ellipse 62% 9vh at 50% calc(max(150px, 25vh) + 28px), rgba(0, 0, 0, .7), transparent 75%); }
 .sec-end .reel { width: min(1000px, 100%, 78vh); }
 @media (max-width: 700px) { .mail-section.sec-end { min-height: 0; } }
+
+/* Secciones más juntas */
+.collage { margin-bottom: 1vw; }
+@media (max-width: 700px) { .collage { margin-bottom: 28px; } }
+/* Móvil: la portada no baja; el email y el reel están al final de las secciones */
+@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) {
+  body:not([data-cat]) .mail-section { display: none; }
+}

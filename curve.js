@@ -371,7 +371,8 @@
     items.push(agItem);
     textItem(document.querySelector(".hero .role"), 2);
     document.querySelectorAll(".panel-label").forEach(l => textItem(l, 2));
-    textItem(document.querySelector(".mail"), 2);
+    const mailEl = document.querySelector(".mail");   // en el móvil la portada no lo muestra
+    if (mailEl.getClientRects().length) textItem(mailEl, 2);
   }
   // Botón de música (vinilo): se dibuja a mano en un lienzo 2D (disco que gira y aguja) y se proyecta
   function vinylItem() {
