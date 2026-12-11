@@ -671,3 +671,89 @@ function initStrikeLinks() {
     });
   });
 }
+
+// ---------- Deslizamiento de color bajo el email ----------
+// Al bajar, el borde inferior de los tres vídeos "se escurre" hacia abajo en líneas finas de color,
+// como un datamosh / una tele antigua. Se dibuja detrás del email y crece con el scroll.
+// progress(scrollTop) → 0..1: cuánto se han estirado las líneas
+function initSmear(section, videos, progress) {
+  if (!section || !videos.length || reduceMotion) return;
+
+  const canvas = document.createElement("canvas");
+  canvas.className = "smear";
+  canvas.setAttribute("aria-hidden", "true");
+  section.prepend(canvas);
+  const ctx = canvas.getContext("2d");
+  const strip = document.createElement("canvas");   // una fila de píxeles con el color de cada columna
+  const sctx = strip.getContext("2d");
+  const isLite = () => document.documentElement.classList.contains("lite");
+
+  let W = 0, H = 0, COLS = 0, CW = 2, len = [], visible = false, last = 0;
+
+  // Altura fija de cada línea (no cambia mientras se ve la página): grupos muy cortos de
+  // columnas contiguas con alturas parecidas, para que no sea un ruido uniforme
+  function roll() {
+    let c = 0;
+    while (c < COLS) {
+      const w = 1 + ((Math.random() * 3) | 0), v = Math.pow(Math.random(), 1.4);
+      for (let j = 0; j < w && c + j < COLS; j++) len[c + j] = v * (.85 + Math.random() * .3);
+      c += w;
+    }
+  }
+  function size() {
+    W = section.clientWidth; H = section.clientHeight;
+    CW = isLite() ? 4 : 2;       // líneas finas (2 px) y muchísimas (más de 700 en pantalla grande)
+    COLS = Math.ceil(W / CW);
+    canvas.width = COLS * CW; canvas.height = H;
+    strip.width = COLS; strip.height = 1;
+    len = new Array(COLS).fill(.5);
+    roll();
+  }
+
+  // Color de cada columna: la fila inferior de cada vídeo, repartida por su franja de pantalla
+  function sample() {
+    const cuts = innerWidth <= 0 ? [1 / 3, 2 / 3] : [.23, .57];
+    const bounds = [0, cuts[0], cuts[1], 1];
+    sctx.fillStyle = "#000"; sctx.fillRect(0, 0, COLS, 1);
+    videos.forEach((v, i) => {
+      if (v.readyState < 2 || !v.videoWidth) return;
+      const sw = v.videoWidth * .5, sx = (v.videoWidth - sw) / 2;
+      const c0 = Math.floor(bounds[i] * COLS), c1 = Math.ceil(bounds[i + 1] * COLS);
+      sctx.drawImage(v, sx, v.videoHeight - 3, sw, 3, c0, 0, c1 - c0, 1);
+    });
+  }
+
+  const scrollTop = () => (document.querySelector(".crt-scroll") || document.scrollingElement).scrollTop;
+
+  function frame(t) {
+    if (!visible) return;
+    requestAnimationFrame(frame);
+    if (!fxEnabled("smear")) return;
+    if (t - last < (isLite() ? 66 : 33)) return;
+    last = t;
+
+    // Cuanto más se baja, más se estira
+    const p = Math.min(Math.max(progress(scrollTop()), 0), 1);
+    const base = H * (.3 + .7 * p);
+
+    sample();
+    ctx.clearRect(0, 0, canvas.width, H);
+    for (let c = 0; c < COLS; c++) {
+      ctx.drawImage(strip, c, 0, 1, 1, c * CW, 0, CW, Math.max(2, base * len[c]));
+    }
+    // Se desvanece hacia abajo
+    ctx.globalCompositeOperation = "destination-in";
+    const g = ctx.createLinearGradient(0, 0, 0, H);
+    g.addColorStop(0, "#000"); g.addColorStop(.5, "rgba(0,0,0,.75)"); g.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, H);
+    ctx.globalCompositeOperation = "source-over";
+  }
+
+  size();
+  addEventListener("resize", size);
+  new IntersectionObserver(([e]) => {
+    const was = visible;
+    visible = e.isIntersecting;
+    if (visible && !was) requestAnimationFrame(frame);
+  }, { rootMargin: "300px" }).observe(section);
+}

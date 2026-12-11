@@ -78,10 +78,17 @@ document.body.insertAdjacentHTML("beforeend", `
     ${ORDER.map(collageHTML).join("")}
   </main>
 
-  <footer class="footer">
-    <span>© 2026 Josep Ismael</span>
-    <a href="mailto:josepismaeltrias@gmail.com">josepismaeltrias@gmail.com</a>
-  </footer>
+  <!-- Final de la página: lo mismo que en la portada (email y demo reel) -->
+  <section class="mail-section sec-end">
+    <a class="mail paint reveal" href="mailto:josepismaeltrias@gmail.com" data-text="josepismaeltrias@gmail.com">josepismaeltrias@gmail.com</a>
+    <div class="reel-section">
+      <h2 class="paint reel-title" data-text="DEMO REEL">DEMO REEL</h2>
+      <div class="reel">
+        <iframe src="https://player.vimeo.com/video/1216328675?title=0&byline=0&portrait=0&dnt=1" title="Demo reel - Josep Ismael Trias"
+          allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
+  </section>
 
   <div class="modal" id="modal" aria-hidden="true">
     <div class="modal-backdrop" data-close></div>
@@ -414,6 +421,10 @@ initCursor();
 initStrikeLinks();
 initReveal();
 initAnalog();
+
+// Color escurrido tras el email, con los colores de los últimos vídeos del collage
+const endEl = document.querySelector(".sec-end");
+initSmear(endEl, [...document.querySelectorAll(".piece video")].slice(-3), () => (innerHeight - endEl.getBoundingClientRect().top) / (innerHeight * .8));
 
 // ---------- Pantalla curva en iPhone/iPad ----------
 // Safari no aplica el filtro de ojo de pez, así que curve.js dibuja las piezas con WebGL en una malla curva

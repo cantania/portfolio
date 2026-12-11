@@ -775,3 +775,9 @@ body:not([data-cat]) .sound-btn { left: max(18px, 6vmin); top: max(14px, 6vmin);
 .reel-view iframe { width: min(92vw, 150vh); aspect-ratio: 16 / 9; border: 0; }
 .reel-view a { color: #fff; font: 14px system-ui, sans-serif; opacity: .7; }
 .reel-close { position: absolute; top: 16px; right: 20px; background: none; border: 0; color: #fff; font-size: 26px; }
+
+/* Secciones: el mismo final que la portada, dejando sitio al título fijo de arriba */
+.mail-section.sec-end { min-height: 100vh; padding-top: max(150px, 25vh); gap: 4vh; padding-bottom: 8vh; }
+.mail-section.sec-end::after { background: radial-gradient(ellipse 62% 9vh at 50% calc(max(150px, 25vh) + 28px), rgba(0, 0, 0, .7), transparent 75%); }
+.sec-end .reel { width: min(1000px, 100%, 78vh); }
+@media (max-width: 700px) { .mail-section.sec-end { min-height: 0; } }
