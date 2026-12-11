@@ -110,7 +110,7 @@ function manageVideos(sy) {
   const mid = sy + H / 2;
   pieces.filter(p => p.video && !open && p.y + p.h > sy && p.y < sy + H)
     .sort((a, b) => Math.abs(a.y + a.h / 2 - mid) - Math.abs(b.y + b.h / 2 - mid))
-    .slice(0, FF ? 4 : 99).forEach(p => play.add(p.video));
+    .forEach(p => play.add(p.video));
   videos.forEach((s, src) => {
     if (play.has(src)) { if (s.v.paused) s.v.play().catch(() => {}); }
     else if (!s.v.paused) s.v.pause();
@@ -276,7 +276,7 @@ function media(p, y) {
   }
   if (!t) return;
   const src = mw / mh, box = p.w / p.h, cw = src > box ? box / src : 1, ch = src > box ? 1 : src / box;
-  quad(t, p.x, y, p.w, p.h, (1 - cw) / 2, (1 - ch) / 2, cw, ch, .8);   // un poco desaturado
+  quad(t, p.x, y, p.w, p.h, (1 - cw) / 2, (1 - ch) / 2, cw, ch, 1);   // color completo
 }
 
 // ---------- Glitch: la imagen se rompe en franjas desplazadas durante un momento ----------
@@ -324,8 +324,7 @@ function frame() {
   const sy = scrollY;
   if (sy !== lastY) { lastY = sy; lastMove = t0; }
   const moving = t0 - lastMove < 180;
-  if (FF && moving) videos.forEach(v => { if (!v.v.paused) v.v.pause(); });
-  if (!moving && t0 - lastManage > 200) { lastManage = t0; manageVideos(sy); }
+  if ((FF || !moving) && t0 - lastManage > 200) { lastManage = t0; manageVideos(sy); }
   budget = moving ? 1 : 4;
   gl.viewport(0, 0, cv.width, cv.height);
   gl.uniform2f(uView, W, H);
@@ -415,7 +414,7 @@ $("mailtext").onclick = async () => {
   const x = tile.getContext("2d"), d = x.createImageData(128, 128);
   for (let i = 0; i < d.data.length; i += 4) { d.data[i] = d.data[i+1] = d.data[i+2] = Math.random() * 255; d.data[i+3] = 255; }
   x.putImageData(d, 0, 0);
-  const gx = g.getContext("2d"); gx.fillStyle = gx.createPattern(tile, "repeat"); gx.fillRect(0, 0, g.width, g.height);
+  const gx = g.getContext("2d"); gx.imageSmoothingEnabled = false; gx.scale(2, 2); gx.fillStyle = gx.createPattern(tile, "repeat"); gx.fillRect(0, 0, g.width / 2, g.height / 2);
 })();
 
 let rt;

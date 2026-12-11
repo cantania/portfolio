@@ -590,7 +590,7 @@
     gl.uniform4f(uRect, r.left - pad, r.top - pad, r.width + pad * 2, r.height + pad * 2);
     gl.uniform4f(uCrop, cx, cy, sx, sy);
     gl.uniform1f(uSat, it.sat);
-    gl.uniform1f(uGrain, it.text && fxEnabled("textgrain") ? .25 : 0);
+    gl.uniform1f(uGrain, it.text && fxEnabled("textgrain") ? (home ? .125 : .25) : 0);
     gl.uniform1f(uAlpha, it.alpha === undefined ? 1 : it.alpha);
     gl.uniform1f(uUsePoly, it.poly ? 1 : 0);
     if (it.poly) gl.uniform2fv(uPoly, it.poly);
@@ -776,7 +776,7 @@
     for (let l = 0; l <= 3; l++) items.forEach(it => { if (it.layer === l) draw(it); });
     // Grano de toda la pantalla en la propia GPU (el .grain de HTML con mezcla era muy lento en Firefox)
     // (en Firefox, con vista plana/curva, el grano es el del HTML: va fuera del lienzo y no cambia al parar)
-    if (DBG.grain && fxEnabled("grain") && !(HYB && IS_FIREFOX)) {
+    if (DBG.grain && fxEnabled("grain") && !IPHONE && !(HYB && IS_FIREFOX)) {   // iPhone: el grano es el del HTML
       gl.blendFunc(gl.DST_COLOR, gl.SRC_COLOR);
       gl.uniform1f(uScreen, 1);
       gl.uniform4f(uRect, -W * .3, -H * .3, W * 1.6, H * 1.6);

@@ -42,7 +42,7 @@ if (FIREFOX_DEBUG) {
     };
     img.src = src;
   };
-  bake("--noise", 160, svg(160, 1.1, 2, "<feColorMatrix type='saturate' values='0'/>"), .25); // grano de las letras
+  bake("--noise", 160, svg(160, 1.1, 2, "<feColorMatrix type='saturate' values='0'/>"), SECTION_PAGE ? .25 : .625); // grano de las letras (portada: la mitad)
   bake("--grain-img", 200, svg(200, .9, 3));
   if (FIREFOX_BROWSER) {
     // Texturas nativas: ruido visible sin renderizador WebGL ni filtros SVG de ruido en vivo.
@@ -58,7 +58,7 @@ if (FIREFOX_DEBUG) {
     ctx.putImageData(data, 0, 0);
     document.documentElement.style.setProperty("--firefox-grain-img", `url(${noise.toDataURL()})`);
     for (let i = 0; i < data.data.length; i += 4) {
-      const value = 80 + Math.round(Math.random() * 175);
+      const value = SECTION_PAGE ? 80 + Math.round(Math.random() * 175) : 168 + Math.round(Math.random() * 87);
       data.data[i] = data.data[i + 1] = data.data[i + 2] = value;
       data.data[i + 3] = 255;
     }
@@ -170,7 +170,7 @@ function initCRT() {
   // Firefox: el grano va fuera de la capa con el filtro SVG del ojo de pez; dentro, Firefox anima el
   // movimiento en la tarjeta gráfica pero no vuelve a pintar el filtro, y el grano se veía congelado
   const keepOut = n => n.nodeName === "SCRIPT" ||
-    (n.matches && (n.matches(".cursor, .modal, .keep-out") || (FIREFOX_BROWSER && n.matches(".grain"))));
+    (n.matches && n.matches(".cursor, .modal, .keep-out, .grain"));
   [...document.body.childNodes].forEach(n => { if (!keepOut(n)) scroll.append(n); });
   crt.append(scroll);
   document.body.prepend(crt);

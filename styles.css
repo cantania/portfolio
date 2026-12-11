@@ -720,3 +720,35 @@ html.rest .sound-btn { opacity: .01 !important; }
   66%  { clip-path: inset(68% 0 8% 0);  transform: translateX(-6px); }
   100% { clip-path: inset(100% 0 0 0);  transform: none; }
 }
+
+/* Grano: más grande y a saltos sueltos, igual en todas las páginas y navegadores */
+html body .grain {
+  display: block; inset: -50% !important; opacity: .06 !important; mix-blend-mode: normal !important;
+  background-size: 400px 400px !important; animation: grain-jump .9s steps(1) infinite !important;
+}
+@keyframes grain-jump {
+  0%, 100% { transform: translate(0, 0); } 12% { transform: translate(-71px, 13px); } 25% { transform: translate(37px, -61px); }
+  37% { transform: translate(-19px, -43px); } 50% { transform: translate(53px, 29px); } 62% { transform: translate(-47px, 67px); }
+  75% { transform: translate(11px, -17px); } 87% { transform: translate(-59px, -71px); }
+}
+
+/* Vídeos de las secciones a todo color */
+html body .piece-media, html.hyb.ff body .piece-media { filter: contrast(1.05); opacity: 1; }
+/* Grano de las letras animado también en Firefox (el modo ligero lo dejaba quieto) */
+html.firefox-css-glow.lite:not(.fxdbg-no-textgrain) .paint,
+html.firefox-css-glow.lite:not(.fxdbg-no-textgrain) .glitch { animation: text-grain .45s steps(1) infinite; }
+
+/* Portada: viñeta negra en esquinas y bordes, tapa donde la pantalla curva se queda corta */
+html body:not([data-cat])::before {
+  content: ""; position: fixed; inset: 0; z-index: 98; pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, #000 6vmin, rgba(0, 0, 0, .85) 9vmin, transparent 15vmin),
+    radial-gradient(circle at 100% 0, #000 6vmin, rgba(0, 0, 0, .85) 9vmin, transparent 15vmin),
+    radial-gradient(circle at 0 100%, #000 6vmin, rgba(0, 0, 0, .85) 9vmin, transparent 15vmin),
+    radial-gradient(circle at 100% 100%, #000 6vmin, rgba(0, 0, 0, .85) 9vmin, transparent 15vmin),
+    radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0, 0, 0, .35) 80%, rgba(0, 0, 0, .7) 100%),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, .16) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 0 .7vmin #000, inset 0 0 6vmin 1.8vmin #000;
+}
+/* el vinilo, un poco más adentro para que la esquina negra no lo tape */
+body:not([data-cat]) .sound-btn { left: max(18px, 6vmin); top: max(14px, 6vmin); }
