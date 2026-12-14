@@ -105,6 +105,41 @@ document.body.insertAdjacentHTML("beforeend", `
   </div>
 `);
 
+// Ninguna pieza puede tapar el título de otra anterior: si cae encima, baja hasta dejarlo libre.
+function clearCaptions() {
+  const vw = innerWidth / 100;
+  document.querySelectorAll(".collage").forEach(col => {
+    const done = [];
+    let bottom = 0;
+    col.querySelectorAll(".piece").forEach(el => {
+      el.style.setProperty("--y", el.dataset.y);   // sitio original antes de medir
+      const media = el.querySelector(".piece-media"), cap = el.querySelector(".cap");
+      const x = el.offsetLeft, w = el.offsetWidth, h = media.offsetHeight;
+      let y = el.offsetTop;
+      // ancho real del texto del pie (la caja ocupa toda la pieza; el número del final no cuenta)
+      const parts = [...cap.querySelectorAll("span, b")];
+      const l = x + cap.offsetLeft + Math.min(...parts.map(p => p.offsetLeft));
+      const r = x + cap.offsetLeft + Math.max(...parts.map(p => p.offsetLeft + p.offsetWidth));
+      const ct = cap.offsetTop, ch = cap.offsetHeight;
+      for (let moved = true; moved;) {
+        moved = false;
+        done.forEach(o => {
+          // ni su imagen tapa un título anterior, ni su título cae sobre una imagen anterior
+          if (x < o.r && x + w > o.l && y < o.b && y + h > o.t) { y = o.b; moved = true; }
+          if (l < o.x2 && r > o.x1 && y + ct < o.y2 && y + ct + ch > o.y1) { y = o.y2 - ct + 1; moved = true; }
+        });
+      }
+      el.style.setProperty("--y", y / vw);
+      done.push({ l, r, t: y + ct, b: y + ct + ch, x1: x, x2: x + w, y1: y, y2: y + h });
+      bottom = Math.max(bottom, y + el.offsetHeight);
+    });
+    if (bottom) col.style.setProperty("--H", bottom / vw);
+  });
+}
+document.querySelectorAll(".piece").forEach(el => el.dataset.y = el.style.getPropertyValue("--y"));
+document.fonts.ready.then(clearCaptions);
+addEventListener("resize", clearCaptions);
+
 // Piezas con varios clips principales: se reproducen uno tras otro
 document.querySelectorAll("video[data-seq]").forEach(v => {
   const list = v.dataset.seq.split("|");

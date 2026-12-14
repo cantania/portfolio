@@ -163,6 +163,7 @@ function layout() {
     const titles = (SECTIONS[c].titles || [SECTIONS[c].title]).map(t => textCanvas(t, WIDE ? Math.round(Math.min(W * .055, 96)) : Math.round(W * .09), W * (WIDE ? .6 : .8)));
     if (si) { heads.push({ y: top, titles }); top += titles[0].h + (WIDE ? 4 : 5) * vw; } else heads.push({ y: -1e9, titles });
     let bottom = top;
+    const first = pieces.length;
     PROJECTS.filter(p => p.cat === c).forEach((p, i) => {
       const [sx, sy, sw, a] = SLOTS[i % SLOTS.length];
       const it = { p, x: sx * vw, y: top + (sy * SPREAD + Math.floor(i / SLOTS.length) * 90 * SPREAD) * vw, w: sw * vw };
@@ -172,6 +173,18 @@ function layout() {
       else if (media) it.poster = image(media);
       const role = [p.tags && p.tags[0], p.year].filter(Boolean).join(" · ");
       it.cap = textCanvas(`${p.title}\n${role}  ${String(i + 1).padStart(3, "0")}`.toUpperCase(), WIDE ? 13 : Math.max(9, W * .026), Math.max(it.w, 40 * vw));
+      // ninguna pieza puede tapar el título de otra anterior: si cae encima, baja hasta dejarlo libre
+      const mine = pieces.slice(first);
+      for (let moved = true; moved;) {
+        moved = false;
+        mine.forEach(o => {
+          const l = o.x + (o.w - o.cap.w) / 2 + 12, t = o.y + o.h, b = t + o.cap.h;
+          if (it.x < l + o.cap.w - 24 && it.x + it.w > l && it.y < b && it.y + it.h > t) { it.y = b; moved = true; }
+          // y al revés: su propio título tampoco puede quedar encima de una pieza anterior
+          const ml = it.x + (it.w - it.cap.w) / 2 + 12;
+          if (ml < o.x + o.w && ml + it.cap.w - 24 > o.x && it.y + it.h < o.y + o.h && it.y + it.h + it.cap.h > o.y) { it.y = o.y + o.h - it.h; moved = true; }
+        });
+      }
       pieces.push(it);
       bottom = Math.max(bottom, it.y + it.h + it.cap.h);
     });
