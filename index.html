@@ -9,6 +9,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script>
+    // Móvil: no hay portada, se entra directo a las secciones (VFX, Animation, Videogames)
+    if (matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 500px)").matches && !/[?&](m=0|dbg=1|fx=)/.test(location.search))
+      location.replace(/iP(hone|od)|firefox/i.test(navigator.userAgent) ? "m.html?s=vfx" : "vfx.html");
+  </script>
 </head>
 <body>
   <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>

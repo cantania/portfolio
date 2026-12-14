@@ -75,7 +75,9 @@
 const WIDE = innerWidth > 700, FF = /firefox/i.test(navigator.userAgent);
 const K = WIDE ? .0975 : .16;
 const q = new URLSearchParams(location.search);
-const cat = SECTIONS[q.get("s")] ? q.get("s") : "vfx";
+// Móvil: no hay portada; siempre VFX, Animation, Videogames y sin botón de volver
+const PHONE = matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 500px)").matches;
+const cat = !PHONE && SECTIONS[q.get("s")] ? q.get("s") : "vfx";
 const ORDER = { anim: ["anim", "vfx", "game"], vfx: ["vfx", "anim", "game"], game: ["game", "vfx", "anim"] }[cat];
 const SLOTS = [[0, 0, 50, 16/9], [44, 4, 56, 3/2], [8, 31, 52, 21/9], [64, 37, 36, 3/4], [0, 56, 38, 1], [30, 66, 46, 16/10]];
 const D = Math.min(1.5, devicePixelRatio || 1);
@@ -468,7 +470,7 @@ function frame() {
   heads.slice(1).forEach(h => { const y = h.y - sy; if (y > 24 && y < H) quad(tex(h.titles[0].c), (W - h.titles[0].w) / 2, y, h.titles[0].w, h.titles[0].h); });
   glitched("title", title, (W - title.w) / 2, 24);
   const b = badge("back"), c = badge("mail");
-  glitched("back", b, 6, 96);
+  if (!PHONE) glitched("back", b, 6, 96);
   glitched("mail", c, W - 6 - c.w, 96);
   drawEnd(sy);
   drawVinyl();
@@ -499,7 +501,7 @@ function unbend(x, y) {
 cv.addEventListener("click", e => {
   const [x, y] = unbend(e.clientX, e.clientY), sy = scrollY;
   const hit = (bx, by, bw, bh) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
-  if (hit(0, 80, W * .3, fixed.back.h + 20)) { location.href = "index.html"; return; }
+  if (!PHONE && hit(0, 80, W * .3, fixed.back.h + 20)) { location.href = "index.html"; return; }
   if (hit(W * .7, 80, W * .3, fixed.mail.h + 20)) { openMail(); return; }
   if (hit(0, end.mailY - sy - 6, W, end.mail.h + 12)) { openMail(); return; }
   if (hit(end.reel.x, end.reel.y - sy, end.reel.w, end.reel.h)) { openReel(); return; }
