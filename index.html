@@ -5,76 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Josep Ismael — 3D Generalist</title>
   <meta name="description" content="Portfolio of Josep Ismael, 3D Generalist: VFX, animation and videogames.">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;700;900&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+  <style>html, body { margin: 0; background: #000; } a { color: #fff; font: 16px system-ui, sans-serif; }</style>
   <script>
-    // Móvil: no hay portada, se entra directo a las secciones (VFX, Animation, Videogames)
-    if (matchMedia("(max-width: 700px), (pointer: coarse) and (max-height: 500px)").matches && !/[?&](m=0|dbg=1|fx=)/.test(location.search))
-      location.replace(/iP(hone|od)|firefox/i.test(navigator.userAgent) ? "m.html?s=vfx" : "vfx.html");
+    // Sin portada: la web empieza en VFX y sigue con Animation y Videogames. La portada está en portada.html
+    location.replace("vfx.html" + location.search);
   </script>
+  <noscript><meta http-equiv="refresh" content="0; url=vfx.html"></noscript>
 </head>
-<body>
-  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
-  <div class="glow" aria-hidden="true"></div>
-  <div class="grain" aria-hidden="true"></div>
-  <div class="cursor" aria-hidden="true"></div>
-
-
-  <main id="top">
-    <!-- HERO -->
-    <section class="hero">
-      <!-- Tres paneles diagonales con vídeo: al hacer clic cae un rayo y lleva a la página de la sección -->
-      <div class="panels">
-        <a class="panel vfx" href="vfx.html" data-strike="vfx" aria-label="VFX work">
-          <div class="panel-media" data-video="vfx"></div>
-          <span class="panel-label paint" data-text="VFX">VFX</span>
-        </a>
-        <a class="panel anim" href="animation.html" data-strike="anim" aria-label="Animation work">
-          <div class="panel-media" data-video="anim"></div>
-          <span class="panel-label paint" data-text="ANIMATION">ANIMATION</span>
-        </a>
-        <a class="panel game" href="videogames.html" data-strike="game" aria-label="Videogame work">
-          <div class="panel-media" data-video="game"></div>
-          <span class="panel-label paint" data-text="VIDEOGAMES">VIDEOGAMES</span>
-        </a>
-        <canvas class="panel-lines" aria-hidden="true"></canvas>
-      </div>
-
-      <div class="hero-content">
-        <!-- De vez en cuando el nombre se rompe y muestra PEPO (script.js) -->
-        <h1 class="name" aria-label="Josep Ismael">
-          <span class="names">
-            <span class="glitch real" data-text="JOSEP">JOSEP</span>
-            <span class="glitch real" data-text="ISMAEL">ISMAEL</span>
-          </span>
-          <span class="glitch pepo" data-text="PEPO" aria-hidden="true">PEPO</span>
-        </h1>
-        <!-- Roles que van cambiando con glitch (script.js) -->
-        <p class="role-line"><span class="paint role" data-text="3D Lead">3D Lead</span></p>
-      </div>
-    </section>
-
-    <!-- Al hacer scroll solo queda el email -->
-    <section id="contact" class="mail-section">
-      <a class="mail paint reveal" href="mailto:josepismaeltrias@gmail.com" data-text="josepismaeltrias@gmail.com">josepismaeltrias@gmail.com</a>
-
-    <!-- Reel, debajo del email -->
-    <div class="reel-section">
-      <h2 class="paint reel-title" data-text="DEMO REEL">DEMO REEL</h2>
-      <div class="reel">
-        <iframe src="https://player.vimeo.com/video/1216328675?title=0&byline=0&portrait=0&dnt=1" title="DemoReel - Josep Ismael Trias"
-          allow="autoplay; fullscreen; picture-in-picture" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-      </div>
-    </div>
-    </section>
-  </main>
-
-  <script src="data.js"></script>
-  <script src="common.js"></script>
-  <script src="analog.js"></script>
-  <script src="audio.js"></script>
-  <script src="script.js"></script>
-</body>
+<body><noscript><a href="vfx.html">Josep Ismael — Portfolio</a></noscript></body>
 </html>

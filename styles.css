@@ -790,5 +790,5 @@ body:not([data-cat]) .sound-btn { left: max(18px, 6vmin); top: max(14px, 6vmin);
   body:not([data-cat]) .mail-section { display: none; }
 }
 
-/* Móvil: no hay portada, así que tampoco botón de volver */
-@media (max-width: 700px), (pointer: coarse) and (max-height: 500px) { .badge-back { visibility: hidden; pointer-events: none; } }
+/* No hay portada, así que tampoco botón de volver */
+.badge-back { visibility: hidden; pointer-events: none; }
