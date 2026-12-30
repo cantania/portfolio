@@ -105,6 +105,10 @@ const PROJECTS = [
     role: ["3D Generalist", "Lighting", "Surfacing"],
     thumb: "video/la-bola-negra-clip.mp4",
     video: "video/la-bola-negra.mp4",
+    // clips: los shots del breakdown, que salen esparcidos al abrir el proyecto
+    clips: [
+      "video/la-bola-negra-bd-02.mp4", "video/la-bola-negra-bd-03.mp4", "video/la-bola-negra-bd-05.mp4", "video/la-bola-negra-bd-11.mp4", "video/la-bola-negra-bd-13.mp4", "video/la-bola-negra-bd-14.mp4",
+    ],
   },
   {
     title: "FURY vs USYK",
@@ -115,7 +119,8 @@ const PROJECTS = [
     tags: ["VFX", "Promo"],
     role: ["Environment Artist", "Lighting", "Scene Assembly"],
     thumb: "video/fury-vs-usyk.mp4",
-    video: "video/fury-vs-usyk.mp4",
+    video: "video/fury-vs-usyk-breakdown.mp4",   // breakdown vertical (storyboard, pases y final)
+    portrait: true,                              // vídeo vertical: se ve entero, sin recortar
   },
   {
     title: "HERE",
@@ -156,7 +161,8 @@ const PROJECTS = [
     desc: "VFX work for Gatorade’s “Trust What’s Inside” campaign.",
     tags: ["VFX", "Advertising"],
     role: ["3D Generalist"],
-    thumb: "img/gatorade.svg",
+    thumb: "video/gatorade-clip.mp4",
+    video: "video/gatorade.mp4",
   },
   {
     title: "POWERADE — Power Your Fate",
@@ -165,7 +171,9 @@ const PROJECTS = [
     desc: "VFX work for Powerade’s “Power Your Fate” campaign.",
     tags: ["VFX", "Advertising"],
     role: ["3D Generalist"],
-    thumb: "img/powerade.svg",
+    thumb: "video/powerade-clip.mp4",
+    video: "video/powerade.mp4",
+    portrait: true,   // vídeo vertical: se ve entero
   },
   {
     title: "Control Room",
@@ -219,6 +227,15 @@ const PROJECTS = [
     role: ["Lighting"],
     thumb: "video/king-salman-gate-clip.mp4",
     video: "video/king-salman-gate.mp4",
+  },
+  {
+    title: "F1 Williams",
+    cat: "vfx",
+    short: "VFX for F1 Williams.",
+    desc: "VFX work for F1 Williams.",
+    tags: ["VFX"],
+    thumb: "video/f1-williams-clip.mp4",
+    video: "video/f1-williams.mp4",
   },
   {
     title: "Vehicles — eSimGames",

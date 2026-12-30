@@ -340,6 +340,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
   position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover;
 }
 .modal-media .scatter { position: absolute; inset: 0; overflow: visible; }
+/* Los vídeos del proyecto se ven enteros (con barras negras si no son 16:9), no recortados */
+.modal-media > video { object-fit: contain; }
+/* Vídeo vertical: se ve entero (sin recortar) en un alto que cabe en la pantalla */
+.modal-box.portrait .modal-media { aspect-ratio: auto; height: min(74vh, 150vw); }
+.modal-box.portrait .modal-media video { object-fit: contain; }
 /* Proyecto con varios clips: pantalla completa con scroll, título arriba y clips caóticos debajo */
 .modal.modal-full { padding: 0; place-items: stretch; }
 .modal-box.scatter-mode {

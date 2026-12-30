@@ -97,7 +97,8 @@ if (IPHONE) document.documentElement.classList.add("iphone");
 const MOBILE_VIDS = new Set(["vfx", "animation", "videogames", "garfield-movie", "heartsteel", "subway-surfers-2",
   "captain-kit-0160", "captain-kit-0162", "pepsi-where-theres-a-ball", "la-bola-negra-clip", "fury-vs-usyk", "here",
   "nerf", "pepsi-football-nation", "el-corte-ingles-2024-clip", "el-corte-ingles-2025-clip", "mcdonalds-uae-clip",
-  "king-salman-gate-clip"]);
+  "king-salman-gate-clip", "f1-williams-clip", "gatorade-clip", "powerade-clip",
+  ...["02", "03", "05", "11", "13", "14"].map(n => "la-bola-negra-bd-" + n)]);
 const IS_TOUCH = matchMedia("(hover: none)").matches;
 function mv(src) {
   // también en Firefox: allí los vídeos se descodifican a menudo por CPU, y los ligeros cuestan la mitad
@@ -330,7 +331,7 @@ const tagText = p => p.year ? `${LABELS[p.cat]} · ${p.year}` : LABELS[p.cat];
 // ---------- Modal ----------
 const $ = id => document.getElementById(id);
 
-function openModal({ media, tag, color, title, desc, meta = [] }) {
+function openModal({ media, tag, color, title, desc, meta = [], portrait = false }) {
   const modal = $("modal");
   clearTimeout(closeModal.t); // si se reabre justo al cerrar, no borrar el vídeo nuevo
   $("modal-media").innerHTML = media;
@@ -342,6 +343,10 @@ function openModal({ media, tag, color, title, desc, meta = [] }) {
   const full = media.includes("class=\"scatter\"");
   modal.querySelector(".modal-box").classList.toggle("scatter-mode", full);
   modal.classList.toggle("modal-full", full);
+  modal.querySelector(".modal-box").classList.toggle("portrait", portrait);
+  const sc = full && $("modal-media").querySelector(".scatter");
+  $("modal-media").style.height = sc ? sc.dataset.h + "vw" : "";
+  if (sc) watchScatter(modal.querySelector(".modal-box")); else if (scatterObs) { scatterObs.disconnect(); scatterObs = null; }
   modal.querySelector(".modal-box").scrollTop = 0;
   modal.classList.add("open");
   modal.setAttribute("aria-hidden", "false");
@@ -356,12 +361,30 @@ function openModal({ media, tag, color, title, desc, meta = [] }) {
 const SCATTER = [
   [10.5, 0, 78, 0], [52.5, 31.2, 45.5, 0], [0, 49, 60, 0], [59.6, 52, 40, 0], [8, 71.7, 58, 0], [52, 74, 48, 0],
 ];
+// Con más de 6 clips el patrón se repite hacia abajo (en bloques de 84 vw), alternando de lado
+const SCATTER_BLOCK = 84;
+// alto (vw) = hasta donde llega el último clip (alto de cada clip = ancho × 544/1278)
+const scatterHeight = n => Math.max(...Array.from({ length: n }, (_, k) => {
+  const [, y, w] = SCATTER[k % SCATTER.length];
+  return y * .92 + Math.floor(k / SCATTER.length) * SCATTER_BLOCK + w * .4256 + 3.5;
+}));
 function scatterHTML(clips) {
-  return `<div class="scatter">${clips.map((src, k) => {
-    const [x, y, w, r] = SCATTER[k % SCATTER.length];
+  return `<div class="scatter" data-h="${scatterHeight(clips.length)}">${clips.map((src, k) => {
+    const [x0, y, w] = SCATTER[k % SCATTER.length], blk = Math.floor(k / SCATTER.length);
+    const x = blk % 2 ? Math.max(0, 100 - x0 - w) : x0;
     const j = n => (Math.random() - .5) * n;   // cada vez que se abre cae algo distinto
-    return `<video src="${mv(src)}" muted loop playsinline autoplay style="left:${x + j(1.5)}%;top:${y + j(1.5)}%;width:${w + j(2)}%;z-index:${k + 1}"></video>`;
+    // los clips de más allá del primer bloque no se cargan hasta que se acerca la pantalla (ver watchScatter)
+    return `<video src="${mv(src)}" muted loop playsinline ${blk ? 'preload="none"' : "autoplay"} style="left:${x + j(1.5)}%;top:${y * .92 + blk * SCATTER_BLOCK + j(1.4)}vw;width:${w + j(2)}%;z-index:${k + 1}"></video>`;
   }).join("")}</div>`;
+}
+// Solo se reproducen los clips que están en pantalla (pueden ser muchos)
+let scatterObs = null;
+function watchScatter(box) {
+  if (scatterObs) scatterObs.disconnect();
+  scatterObs = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) e.target.play().catch(() => {}); else e.target.pause();
+  }), { root: box, rootMargin: "30% 0px" });
+  box.querySelectorAll(".scatter video").forEach(v => scatterObs.observe(v));
 }
 
 function openProject(i) {
@@ -377,6 +400,7 @@ function openProject(i) {
     title: p.title,
     desc: p.desc,
     meta: p.role || p.tags,
+    portrait: !!p.portrait,
   });
 }
 
@@ -386,7 +410,7 @@ function closeModal() {
   modal.setAttribute("aria-hidden", "true");
   scroller().style.overflow = "";
   clearTimeout(closeModal.t);
-  closeModal.t = setTimeout(() => { $("modal-media").innerHTML = ""; }, 300); // detiene el vídeo
+  closeModal.t = setTimeout(() => { $("modal-media").innerHTML = ""; if (scatterObs) { scatterObs.disconnect(); scatterObs = null; } }, 300); // detiene el vídeo
 }
 
 function initModal() {
