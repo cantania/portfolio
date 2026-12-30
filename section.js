@@ -98,8 +98,8 @@ document.body.insertAdjacentHTML("beforeend", `
       <div class="modal-body">
         <span class="modal-tag" id="modal-tag"></span>
         <h3 class="paint modal-title manual" id="modal-title"></h3>
-        <p id="modal-desc"></p>
         <ul class="modal-meta" id="modal-meta"></ul>
+        <p id="modal-desc"></p>
       </div>
     </div>
   </div>
@@ -127,6 +127,12 @@ function clearCaptions() {
           // ni su imagen tapa un título anterior, ni su título cae sobre una imagen anterior
           if (x < o.r && x + w > o.l && y < o.b && y + h > o.t) { y = o.b; moved = true; }
           if (l < o.x2 && r > o.x1 && y + ct < o.y2 && y + ct + ch > o.y1) { y = o.y2 - ct + 1; moved = true; }
+          // ni dos títulos se pisan entre sí
+          if (l < o.r && r > o.l && y + ct < o.b && y + ct + ch > o.t) { y = o.b - ct + 1; moved = true; }
+          // y nunca tapa más de una cuarta parte de la imagen de una pieza anterior
+          const ix = Math.min(x + w, o.x2) - Math.max(x, o.x1), iy = Math.min(y + h, o.y2) - Math.max(y, o.y1);
+          const max = (o.x2 - o.x1) * (o.y2 - o.y1) * .25;
+          if (ix > 0 && iy > 0 && ix * iy > max + 1) { y = o.y2 - max / ix; moved = true; }
         });
       }
       el.style.setProperty("--y", y / vw);

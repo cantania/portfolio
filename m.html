@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Josep Ismael</title>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;900&family=Space+Grotesk:wght@400;500&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body { background: #000; color: #fff; font-family: Unbounded, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -25,13 +25,27 @@
     background: radial-gradient(ellipse 74% 70% at 50% 50%, transparent 50%, rgba(0,0,0,.5) 72%, rgba(0,0,0,.92) 90%, #000 100%);
     box-shadow: inset 0 0 14vw 4vw #000;
   }
-  #viewer { position: fixed; inset: 0; z-index: 20; background: #000; display: none; flex-direction: column; justify-content: center; gap: 16px; padding: 60px 16px; overflow-y: auto; }
+  /* Visor de proyecto: igual que el de la web normal (styles.css → .modal) */
+  #viewer { position: fixed; inset: 0; z-index: 20; background: rgba(0,0,0,.9); display: none; padding: 16px; overflow-y: auto; overscroll-behavior: contain; font-family: "Space Grotesk", system-ui, sans-serif; }
   #viewer.open { display: flex; }
-  #viewer video, #viewer img, #viewer iframe { width: 100%; max-height: 60vh; border: 0; }
-  #viewer iframe { aspect-ratio: 16/9; }
-  #viewer h2 { font-size: 18px; font-weight: 900; text-transform: uppercase; }
-  #viewer p { font: 13px/1.5 system-ui, sans-serif; opacity: .8; }
-  #close { position: fixed; top: max(14px, env(safe-area-inset-top)); right: 16px; background: none; border: 0; color: #fff; font-size: 24px; }
+  #box { position: relative; width: min(1040px, 100%); margin: auto; background: #000; display: flex; flex-direction: column; flex: none; }
+  #media { aspect-ratio: 16/9; background: #000; position: relative; }
+  #media > * { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: cover; }
+  #vbody { padding: 22px clamp(16px, 3vw, 28px) 28px; }
+  #vtag { display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: #8f8f8f; }
+  #vtitle { font: 900 clamp(1.5rem, 3.2vw, 2.6rem)/1.05 Unbounded, system-ui, sans-serif; margin: 10px 0 14px; text-transform: uppercase; overflow-wrap: anywhere; text-shadow: -1.5px 0 rgba(255,61,127,.65), 1.5px 0 rgba(54,228,255,.65), 0 0 10px rgba(255,255,255,.45); }
+  #vdesc { color: #8f8f8f; max-width: 60ch; line-height: 1.6; }
+  #vmeta { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 12px; }
+  #vmeta li { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #bbb; }
+  #close { position: absolute; top: 10px; right: 14px; z-index: 30; width: 40px; height: 40px; background: none; border: 0; color: #fff; font-size: 1.3rem; text-shadow: 0 0 8px #000, 0 0 3px #000; }
+  /* Varios clips: pantalla completa, título arriba y clips esparcidos y solapados debajo */
+  #viewer.scatter-mode { padding: 0; background: rgba(0,0,0,.94); display: block; }
+  #viewer.scatter-mode #box { width: 100%; background: none; }
+  #viewer.scatter-mode #close { position: fixed; top: max(18px, env(safe-area-inset-top)); right: 22px; }
+  #viewer.scatter-mode #vbody { order: -1; position: relative; z-index: 20; padding: 64px clamp(16px, 5vw, 80px) 10px; text-shadow: 0 0 12px #000, 0 0 4px #000; }
+  #viewer.scatter-mode #vtitle { font-size: clamp(1.8rem, 4.4vw, 4rem); }
+  #viewer.scatter-mode #media { aspect-ratio: auto; height: 92vw; margin: -2vw 0 8vw; background: none; }
+  #viewer.scatter-mode #media > video { inset: auto; height: auto; aspect-ratio: 1278/544; box-shadow: 0 6px 24px rgba(0,0,0,.7); }
   /* Música: el vinilo de audio.js (sin el filtro de grano, caro en Safari) */
   .sound-btn { position: fixed; left: 18px; bottom: max(14px, env(safe-area-inset-bottom)); z-index: 12; width: 76px; height: 76px; padding: 0; background: none; border: 0; color: #fff; opacity: .9; }
   .sound-btn svg { width: 100%; height: 100%; overflow: visible; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(-1.5px 0 rgba(255,61,127,.55)) drop-shadow(1.5px 0 rgba(54,228,255,.55)); }
@@ -49,8 +63,6 @@
   #mailclose { position: absolute; top: max(14px, env(safe-area-inset-top)); right: 16px; background: none; border: 0; color: #fff; font-size: 24px; }
   #screen { cursor: pointer; }
   @media (min-width: 701px) {
-    #viewer { align-items: center; }
-    #viewer > * { width: min(1000px, 90vw); }
     .vignette { box-shadow: inset 0 0 6vw 1vw #000; }
   }
   /* el botón solo recoge el toque: el disco que se ve lo pinta el lienzo, curvado */
@@ -64,7 +76,7 @@
 <div class="lines"></div>
 <canvas class="grain" id="grain"></canvas>
 <div class="vignette"></div>
-<div id="viewer"><button id="close" aria-label="Close">✕</button><div id="media"></div><h2 id="vtitle"></h2><p id="vdesc"></p></div>
+<div id="viewer"><div id="box"><button id="close" aria-label="Close">✕</button><div id="media"></div><div id="vbody"><span id="vtag"></span><h2 id="vtitle"></h2><ul id="vmeta"></ul><p id="vdesc"></p></div></div></div>
 <div id="mailpop"><button id="mailclose" aria-label="Close">✕</button><button id="mailtext"></button></div>
 <script src="data.js"></script>
 <script src="audio.js"></script>
@@ -178,11 +190,18 @@ function layout() {
       for (let moved = true; moved;) {
         moved = false;
         mine.forEach(o => {
+          // ni dos títulos se pisan entre sí
+          const a1 = it.x + (it.w - it.cap.w) / 2 + 12, a2 = o.x + (o.w - o.cap.w) / 2 + 12;
+          if (a1 < a2 + o.cap.w - 24 && a1 + it.cap.w - 24 > a2 && it.y + it.h < o.y + o.h + o.cap.h && it.y + it.h + it.cap.h > o.y + o.h) { it.y = o.y + o.h + o.cap.h - it.h + 1; moved = true; }
           const l = o.x + (o.w - o.cap.w) / 2 + 12, t = o.y + o.h, b = t + o.cap.h;
           if (it.x < l + o.cap.w - 24 && it.x + it.w > l && it.y < b && it.y + it.h > t) { it.y = b; moved = true; }
           // y al revés: su propio título tampoco puede quedar encima de una pieza anterior
           const ml = it.x + (it.w - it.cap.w) / 2 + 12;
           if (ml < o.x + o.w && ml + it.cap.w - 24 > o.x && it.y + it.h < o.y + o.h && it.y + it.h + it.cap.h > o.y) { it.y = o.y + o.h - it.h; moved = true; }
+          // y nunca tapa más de una cuarta parte de la imagen de una pieza anterior
+          const ix = Math.min(it.x + it.w, o.x + o.w) - Math.max(it.x, o.x), iy = Math.min(it.y + it.h, o.y + o.h) - Math.max(it.y, o.y);
+          const max = o.w * o.h * .25;
+          if (ix > 0 && iy > 0 && ix * iy > max + 1) { it.y = o.y + o.h - max / ix; moved = true; }
         });
       }
       pieces.push(it);
@@ -275,13 +294,7 @@ function drawEnd(sy) {
   quad(tex(end.play), r.x + (r.w - b) / 2, r.y - sy + (r.h - b) / 2, b, b);
 }
 function openReel() {
-  const el = document.createElement("iframe");
-  el.allow = "autoplay; fullscreen; picture-in-picture"; el.allowFullscreen = true;
-  el.src = `https://player.vimeo.com/video/${REEL_ID}?autoplay=1&title=0&byline=0&portrait=0&dnt=1`;
-  $("media").textContent = ""; $("media").append(el);
-  $("vtitle").textContent = "Demo reel"; $("vdesc").textContent = "";
-  $("viewer").classList.add("open");
-  videos.forEach(s => s.v.pause());
+  viewerShow([frameOf(`https://player.vimeo.com/video/${REEL_ID}?autoplay=1&title=0&byline=0&portrait=0&dnt=1`)], { title: "Demo reel" });
 }
 
 // ---------- WebGL ----------
@@ -519,21 +532,52 @@ cv.addEventListener("click", e => {
   const p = [...pieces].reverse().find(p => hit(p.x, p.y - sy, p.w, p.h + p.cap.h));
   if (p) openProject(p.p);
 });
-function openProject(p) {
-  const src = p.video || (p.banner && p.banner[0]) || p.thumb || "";
-  const media = $("media");
-  media.textContent = "";
-  const list = p.clips || (src ? [src] : []);
-  list.forEach(u => {
-    const el = document.createElement(/\.mp4$/i.test(u) ? "video" : /^https?:/.test(u) ? "iframe" : "img");
-    el.src = u;
-    if (el.tagName === "VIDEO") { el.controls = true; el.autoplay = true; el.playsInline = true; el.muted = !!p.clips; el.loop = !!p.clips; }
-    media.append(el);
-  });
-  $("vtitle").textContent = p.title;
-  $("vdesc").textContent = p.description || p.desc || "";
+const LABELS = { vfx: "VFX", anim: "Animation", game: "Videogames" };
+// Clips esparcidos: las mismas posiciones que common.js → SCATTER (x, y, ancho en %)
+const SCATTER = [[10.5, 0, 78], [52.5, 31.2, 45.5], [0, 49, 60], [59.6, 52, 40], [8, 71.7, 58], [52, 74, 48]];
+function viewerShow(media, { tag = "", title, desc = "", meta = [], scatter = false }) {
+  $("media").textContent = ""; $("media").append(...media);
+  $("vtag").textContent = tag; $("vtitle").textContent = title; $("vdesc").textContent = desc;
+  $("vmeta").textContent = "";
+  meta.forEach(m => { const li = document.createElement("li"); li.textContent = m; $("vmeta").append(li); });
+  $("viewer").classList.toggle("scatter-mode", scatter);
   $("viewer").classList.add("open");
+  $("viewer").scrollTop = 0;
   videos.forEach(s => s.v.pause());
+}
+function clip(src, props) {
+  const v = document.createElement("video");
+  Object.assign(v, { src, playsInline: true, autoplay: true }, props);
+  v.setAttribute("playsinline", "");
+  return v;
+}
+function frameOf(src) {
+  const el = document.createElement("iframe");
+  el.allow = "autoplay; fullscreen; picture-in-picture"; el.allowFullscreen = true; el.src = src;
+  return el;
+}
+function openProject(p) {
+  let media = [];
+  const yt = p.video && p.video.match(/(?:youtu\.be\/|v=|embed\/)([\w-]{11})/);
+  const vm = p.video && p.video.match(/vimeo\.com\/(?:video\/)?(\d+)/);
+  if (p.clips) media = p.clips.map((src, k) => {
+    const [x, y, w] = SCATTER[k % SCATTER.length];
+    const j = n => (Math.random() - .5) * n;   // cada vez que se abre cae algo distinto
+    const v = clip(light(src), { muted: true, loop: true });
+    // no todos los clips tienen versión ligera: si no existe, el original
+    v.addEventListener("error", () => { v.src = src; v.play().catch(() => {}); }, { once: true });
+    v.style.cssText = `left:${x + j(1.5)}%;top:${y + j(1.5)}%;width:${w + j(2)}%;z-index:${k + 1}`;
+    return v;
+  });
+  else if (yt) media = [frameOf(`https://www.youtube.com/embed/${yt[1]}?autoplay=1&rel=0`)];
+  else if (vm) media = [frameOf(`https://player.vimeo.com/video/${vm[1]}?autoplay=1`)];
+  else if (p.video) media = [clip(p.video, { controls: true })];
+  else {
+    const src = p.thumb || HERO_VIDEOS[p.cat] || "";
+    if (/\.(mp4|webm)$/i.test(src)) media = [clip(light(src), { muted: true, loop: true })];
+    else if (src) { const img = document.createElement("img"); img.src = src; img.alt = p.title; media = [img]; }
+  }
+  viewerShow(media, { tag: p.year ? `${LABELS[p.cat]} · ${p.year}` : LABELS[p.cat], title: p.title, desc: p.desc, meta: p.role || p.tags, scatter: !!p.clips });
 }
 addEventListener("keydown", e => { if (e.key === "Escape") { $("close").click(); $("mailclose").click(); } });
 $("close").onclick = () => { $("viewer").classList.remove("open"); $("media").textContent = ""; };

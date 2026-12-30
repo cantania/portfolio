@@ -376,7 +376,7 @@ function openProject(i) {
     color: COLORS[p.cat],
     title: p.title,
     desc: p.desc,
-    meta: p.tags,
+    meta: p.role || p.tags,
   });
 }
 

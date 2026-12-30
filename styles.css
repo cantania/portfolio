@@ -355,7 +355,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 .modal-tag { display: block; font-size: .72rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
 .modal-title { display: block; white-space: normal; overflow-wrap: anywhere; max-width: 100%; font-size: clamp(1.5rem, 3.2vw, 2.6rem); line-height: 1.05; margin: 10px 0 14px; text-transform: uppercase; }
 .modal-body p { color: var(--muted); max-width: 60ch; }
-.modal-meta { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin-top: 18px; }
+.modal-meta { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 12px; }
 .modal-meta li { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: #bbb; padding: 0; background: none; border: 0; }
 
 /* ---------- Transición de glitch entre páginas (common.js) ---------- */
