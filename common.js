@@ -98,7 +98,8 @@ const MOBILE_VIDS = new Set(["vfx", "animation", "videogames", "garfield-movie",
   "captain-kit-0160", "captain-kit-0162", "pepsi-where-theres-a-ball", "la-bola-negra-clip", "fury-vs-usyk", "here",
   "nerf", "pepsi-football-nation", "el-corte-ingles-2024-clip", "el-corte-ingles-2025-clip", "mcdonalds-uae-clip",
   "king-salman-gate-clip", "f1-williams-clip", "gatorade-clip", "powerade-clip",
-  ...["02", "03", "05", "11", "13", "14"].map(n => "la-bola-negra-bd-" + n)]);
+  ...["02", "03", "05", "11", "13", "14"].map(n => "la-bola-negra-bd-" + n),
+  ...["01", "02", "03", "05", "06", "07", "08"].map(n => "here-bd-" + n)]);
 const IS_TOUCH = matchMedia("(hover: none)").matches;
 function mv(src) {
   // también en Firefox: allí los vídeos se descodifican a menudo por CPU, y los ligeros cuestan la mitad

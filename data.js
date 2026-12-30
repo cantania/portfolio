@@ -132,6 +132,10 @@ const PROJECTS = [
     role: ["3D Generalist in Virtual Production"],
     thumb: "video/here.mp4",
     video: "video/here.mp4",
+    // clips: shots del breakdown (las casas y ventanas), esparcidos al abrir el proyecto
+    clips: [
+      "video/here-bd-01.mp4", "video/here-bd-02.mp4", "video/here-bd-03.mp4", "video/here-bd-05.mp4", "video/here-bd-06.mp4", "video/here-bd-07.mp4", "video/here-bd-08.mp4",
+    ],
   },
   {
     title: "NERF",
