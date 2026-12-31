@@ -593,6 +593,22 @@ function openProject(p) {
   viewerShow(media, { tag: p.year ? `${LABELS[p.cat]} · ${p.year}` : LABELS[p.cat], title: p.title, desc: p.desc, meta: p.role || p.tags, scatter: !!p.clips, portrait: !!p.portrait });
 }
 addEventListener("keydown", e => { if (e.key === "Escape") { $("close").click(); $("mailclose").click(); } });
+// Clic en un hueco (no en imagen, vídeo, botón ni texto): cierra el proyecto
+function clickedEmpty(e) {
+  const t = e.target;
+  if (!t || t.closest("video, img, iframe, button, a, .ph")) return false;
+  if (!t.textContent.trim()) return true;
+  // solo cuenta donde hay letras: se miden los textos, no las cajas que los contienen
+  const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), r = document.createRange();
+  for (let n; (n = w.nextNode());) {
+    if (!n.nodeValue.trim()) continue;
+    r.selectNodeContents(n);
+    if ([...r.getClientRects()].some(b => e.clientX >= b.left - 6 && e.clientX <= b.right + 6 && e.clientY >= b.top - 6 && e.clientY <= b.bottom + 6)) return false;
+  }
+  return true;
+}
+
+$("viewer").addEventListener("click", e => { if (clickedEmpty(e)) $("close").click(); });
 $("close").onclick = () => { $("viewer").classList.remove("open"); $("media").textContent = ""; if (scatterObs) { scatterObs.disconnect(); scatterObs = null; } };
 
 // ---------- Correo ----------

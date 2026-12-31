@@ -414,8 +414,24 @@ function closeModal() {
   closeModal.t = setTimeout(() => { $("modal-media").innerHTML = ""; if (scatterObs) { scatterObs.disconnect(); scatterObs = null; } }, 300); // detiene el vídeo
 }
 
+// Clic en un hueco (no en imagen, vídeo, botón ni texto): cierra el proyecto
+function clickedEmpty(e) {
+  const t = e.target;
+  if (!t || t.closest("video, img, iframe, button, a, .ph")) return false;
+  if (!t.textContent.trim()) return true;
+  // solo cuenta donde hay letras: se miden los textos, no las cajas que los contienen
+  const w = document.createTreeWalker(t, NodeFilter.SHOW_TEXT), r = document.createRange();
+  for (let n; (n = w.nextNode());) {
+    if (!n.nodeValue.trim()) continue;
+    r.selectNodeContents(n);
+    if ([...r.getClientRects()].some(b => e.clientX >= b.left - 6 && e.clientX <= b.right + 6 && e.clientY >= b.top - 6 && e.clientY <= b.bottom + 6)) return false;
+  }
+  return true;
+}
+
 function initModal() {
   $("modal").querySelectorAll("[data-close]").forEach(el => el.addEventListener("click", closeModal));
+  $("modal").addEventListener("click", e => { if (clickedEmpty(e)) closeModal(); });
   document.addEventListener("keydown", e => { if (e.key === "Escape") closeModal(); });
 }
 
